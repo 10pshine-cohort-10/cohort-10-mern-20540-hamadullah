@@ -1,4 +1,12 @@
-import { clearDraft, clearDrafts, hasDrafts, readDraft, saveDraft } from './drafts';
+import {
+  clearDraft,
+  clearDrafts,
+  hasDrafts,
+  pauseDraftSaving,
+  readDraft,
+  resumeDraftSaving,
+  saveDraft,
+} from './drafts';
 
 describe('drafts', () => {
   it('saves and reads a draft per user and note, in sessionStorage only', () => {
@@ -61,5 +69,15 @@ describe('drafts', () => {
     spies.forEach((spy) => {
       spy.mockRestore();
     });
+  });
+
+  it('ignores saves while paused (after logout) until saving is resumed', () => {
+    pauseDraftSaving();
+    saveDraft(1, 'new', { title: 'Written during logout', content: '' });
+    expect(readDraft(1, 'new')).toBeNull();
+
+    resumeDraftSaving();
+    saveDraft(1, 'new', { title: 'After the next login', content: '' });
+    expect(readDraft(1, 'new')?.title).toBe('After the next login');
   });
 });
