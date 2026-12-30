@@ -1,7 +1,7 @@
 /**
- * Jest runs in Node, which cannot read TypeScript, CSS or the ESM-only react-router
- * package directly. ts-jest converts .ts/.tsx (and react-router's .js) to CommonJS,
- * and CSS imports are replaced by an empty module.
+ * Jest runs in Node. ts-jest converts our .ts/.tsx files to CommonJS, and CSS imports
+ * are replaced by an empty module. Packages in node_modules are not converted:
+ * ESM-only packages such as react-router are loaded by Node's own require(esm).
  * @type {import('jest').Config}
  */
 module.exports = {
@@ -12,12 +12,8 @@ module.exports = {
     '\\.css$': '<rootDir>/src/test/style-stub.ts',
   },
   transform: {
-    '^.+\\.(t|j)sx?$': [
-      'ts-jest',
-      { tsconfig: '<rootDir>/tsconfig.jest.json', diagnostics: false },
-    ],
+    '^.+\\.tsx?$': ['ts-jest', { tsconfig: '<rootDir>/tsconfig.jest.json', diagnostics: false }],
   },
-  transformIgnorePatterns: ['/node_modules/(?!react-router/)'],
   collectCoverageFrom: [
     'src/**/*.{ts,tsx}',
     '!src/main.tsx',
