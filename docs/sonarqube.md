@@ -3,10 +3,10 @@
 SonarQube checks the code for bugs, security problems, duplicated code and test coverage.
 This project has **two Sonar projects**, one per app:
 
-| App      | Settings file                         | Project key                     |
-| -------- | ------------------------------------- | ------------------------------- |
-| Backend  | `backend/sonar-project.properties`    | `hamadullah-notes-app-backend`  |
-| Frontend | `frontend/sonar-project.properties`   | `hamadullah-notes-app-frontend` |
+| App      | Settings file                       | Project key                     |
+| -------- | ----------------------------------- | ------------------------------- |
+| Backend  | `backend/sonar-project.properties`  | `hamadullah-notes-app-backend`  |
+| Frontend | `frontend/sonar-project.properties` | `hamadullah-notes-app-frontend` |
 
 Each file says where the code, the tests, the coverage report (`coverage/lcov.info`) and the
 ESLint report (`reports/eslint.json`) are. The scanner reads them automatically when it runs in
@@ -60,7 +60,7 @@ Both folders are gitignored, so they are never committed.
    exactly these keys (or change `sonar.projectKey` in the two settings files to match yours):
    - `hamadullah-notes-app-backend`
    - `hamadullah-notes-app-frontend`
-   If you import the repository instead, choose the **monorepo** setup and enter the same two keys.
+     If you import the repository instead, choose the **monorepo** setup and enter the same two keys.
 4. In **each** project: **Administration → Analysis Method → turn off Automatic Analysis**.
    Automatic Analysis cannot read the coverage reports, and SonarQube Cloud refuses a scanner
    run while it is switched on.
@@ -163,8 +163,8 @@ SonarQube decides which rules run through a **Quality Profile**. It decides whet
      sensitive data.
    - **Cognitive Complexity** (S3776): lower the threshold to 15 to keep functions small.
    - **React / accessibility**: rules tagged `react` and `accessibility`.
-   Deactivate a rule only when it clashes with a choice this project made on purpose, and write
-   the reason in the rule's comment.
+     Deactivate a rule only when it clashes with a choice this project made on purpose, and write
+     the reason in the rule's comment.
 4. **⋯ → Set as Default**, or in each project open **Project Settings → Quality Profiles** and
    choose `Notes App way` for TypeScript and JavaScript.
 5. **Quality Gate**: keep **Sonar way**. On new code it requires at least 80% coverage, no new
