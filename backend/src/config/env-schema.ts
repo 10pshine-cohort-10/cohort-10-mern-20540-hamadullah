@@ -16,25 +16,60 @@ export function assertTestDatabaseName(name: string): string {
   return name;
 }
 
-const databaseName = z.string().regex(/^\w+$/, 'may contain only letters, numbers and underscores');
-
-const envSchema = z.object({
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-  PORT: z.coerce.number().int().min(1).max(65535).default(4000),
-  DB_HOST: z.string().min(1).default('localhost'),
-  DB_PORT: z.coerce.number().int().min(1).max(65535).default(3306),
-  DB_USER: z.string({ error: 'is required' }).min(1, 'is required'),
-  DB_PASSWORD: z.string().default(''),
-  DB_NAME: databaseName.default('notes_app'),
-  DB_NAME_TEST: databaseName.default('notes_app_test'),
-});
-
 const loopbackHosts = new Set(['localhost', '127.0.0.1', '::1']);
 
 /** True when the database runs on this machine, so traffic never crosses a network. */
 export function isLoopbackHost(host: string): boolean {
   return loopbackHosts.has(host.toLowerCase());
 }
+
+const databaseName = z.string().regex(/^\w+$/, 'may contain only letters, numbers and underscores');
+
+const logLevels = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
+export type LogLevel = (typeof logLevels)[number];
+
+/** Comma-separated list of allowed browser origins, e.g. "http://localhost:5173". */
+const originList = z
+  .string()
+  .default('http://localhost:5173')
+  .transform((value) =>
+    value
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter((origin) => origin.length > 0),
+  )
+  .pipe(
+    z
+      .array(z.url({ protocol: /^https?$/, error: 'must be a list of http(s) origins' }))
+      .min(1, 'needs at least one origin'),
+  );
+
+const envSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+  LOG_LEVEL: z.enum(logLevels).optional(),
+  CORS_ORIGIN: originList,
+
+  DB_HOST: z.string().min(1).default('localhost'),
+  DB_PORT: z.coerce.number().int().min(1).max(65535).default(3306),
+  DB_USER: z.string({ error: 'is required' }).min(1, 'is required'),
+  DB_PASSWORD: z.string().default(''),
+  DB_NAME: databaseName.default('notes_app'),
+  DB_NAME_TEST: databaseName.default('notes_app_test'),
+
+  JWT_SECRET: z
+    .string({ error: 'is required' })
+    .min(32, 'must be at least 32 characters (use a long random value)'),
+  JWT_EXPIRES_IN_MINUTES: z.coerce
+    .number()
+    .int()
+    .min(5)
+    .max(60 * 24 * 30)
+    .default(60 * 24),
+  BCRYPT_SALT_ROUNDS: z.coerce.number().int().min(4).max(15).optional(),
+  LOGIN_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(10),
+  LOGIN_RATE_LIMIT_WINDOW_MINUTES: z.coerce.number().int().min(1).default(15),
+});
 
 export type NodeEnv = 'development' | 'test' | 'production';
 
@@ -53,17 +88,46 @@ export interface DatabaseConfig {
   allowPublicKeyRetrieval: boolean;
 }
 
+export interface AuthConfig {
+  jwtSecret: string;
+  /** How long a login lasts, in seconds. Used for both the JWT and the cookie. */
+  tokenTtlSeconds: number;
+  bcryptSaltRounds: number;
+}
+
+export interface RateLimitConfig {
+  /** Maximum attempts per IP address inside one window. */
+  limit: number;
+  windowMs: number;
+}
+
 export interface AppConfig {
   nodeEnv: NodeEnv;
   isProduction: boolean;
   isTest: boolean;
   port: number;
+  logLevel: LogLevel;
+  corsOrigins: string[];
   database: DatabaseConfig;
+  auth: AuthConfig;
+  loginRateLimit: RateLimitConfig;
+}
+
+/** Quiet logs in tests, detailed logs in development, normal logs in production. */
+const defaultLogLevel: Record<NodeEnv, LogLevel> = {
+  development: 'debug',
+  test: 'silent',
+  production: 'info',
+};
+
+/** Treats `NAME=` (an empty value) the same as a variable that is not set. */
+function dropEmptyValues(source: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  return Object.fromEntries(Object.entries(source).filter(([, value]) => value !== ''));
 }
 
 /** Turns raw environment variables into a validated, typed config object. */
 export function parseEnv(source: NodeJS.ProcessEnv): AppConfig {
-  const result = envSchema.safeParse(source);
+  const result = envSchema.safeParse(dropEmptyValues(source));
   if (!result.success) {
     const problems = result.error.issues
       .map((issue) => `  - ${issue.path.join('.')}: ${issue.message}`)
@@ -86,6 +150,8 @@ export function parseEnv(source: NodeJS.ProcessEnv): AppConfig {
     isProduction: values.NODE_ENV === 'production',
     isTest,
     port: values.PORT,
+    logLevel: values.LOG_LEVEL ?? defaultLogLevel[values.NODE_ENV],
+    corsOrigins: values.CORS_ORIGIN,
     database: {
       host: values.DB_HOST,
       port: values.DB_PORT,
@@ -93,6 +159,16 @@ export function parseEnv(source: NodeJS.ProcessEnv): AppConfig {
       password: values.DB_PASSWORD,
       name: isTest ? values.DB_NAME_TEST : values.DB_NAME,
       allowPublicKeyRetrieval: isLoopbackHost(values.DB_HOST),
+    },
+    auth: {
+      jwtSecret: values.JWT_SECRET,
+      tokenTtlSeconds: values.JWT_EXPIRES_IN_MINUTES * 60,
+      // bcrypt is slow on purpose. Tests use the minimum cost so they run fast.
+      bcryptSaltRounds: values.BCRYPT_SALT_ROUNDS ?? (isTest ? 4 : 12),
+    },
+    loginRateLimit: {
+      limit: values.LOGIN_RATE_LIMIT_MAX,
+      windowMs: values.LOGIN_RATE_LIMIT_WINDOW_MINUTES * 60 * 1000,
     },
   };
 }

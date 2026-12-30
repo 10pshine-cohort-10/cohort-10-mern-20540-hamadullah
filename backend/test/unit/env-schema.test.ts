@@ -1,6 +1,9 @@
 import { expect } from 'chai';
 import { assertTestDatabaseName, isLoopbackHost, parseEnv } from '../../src/config/env-schema';
 
+/** The minimum valid environment: only DB_USER and JWT_SECRET are required. */
+const required = { DB_USER: 'root', JWT_SECRET: 'x'.repeat(32) };
+
 describe('env-schema', () => {
   describe('assertTestDatabaseName', () => {
     it('returns the name when it ends in _test', () => {
@@ -29,12 +32,14 @@ describe('env-schema', () => {
 
   describe('parseEnv', () => {
     it('applies defaults and uses DB_NAME outside of tests', () => {
-      const config = parseEnv({ DB_USER: 'root' });
+      const config = parseEnv(required);
 
       expect(config.nodeEnv).to.equal('development');
       expect(config.isProduction).to.equal(false);
       expect(config.isTest).to.equal(false);
       expect(config.port).to.equal(4000);
+      expect(config.logLevel).to.equal('debug');
+      expect(config.corsOrigins).to.deep.equal(['http://localhost:5173']);
       expect(config.database).to.deep.equal({
         host: 'localhost',
         port: 3306,
@@ -43,58 +48,127 @@ describe('env-schema', () => {
         name: 'notes_app',
         allowPublicKeyRetrieval: true,
       });
+      expect(config.auth).to.deep.equal({
+        jwtSecret: 'x'.repeat(32),
+        tokenTtlSeconds: 24 * 60 * 60,
+        bcryptSaltRounds: 12,
+      });
+      expect(config.loginRateLimit).to.deep.equal({ limit: 10, windowMs: 15 * 60 * 1000 });
+    });
+
+    it('treats empty values as not set', () => {
+      const config = parseEnv({ ...required, LOG_LEVEL: '', BCRYPT_SALT_ROUNDS: '', PORT: '' });
+
+      expect(config.logLevel).to.equal('debug');
+      expect(config.auth.bcryptSaltRounds).to.equal(12);
+      expect(config.port).to.equal(4000);
     });
 
     it('converts numeric strings to numbers', () => {
-      const config = parseEnv({ DB_USER: 'root', PORT: '5001', DB_PORT: '3307' });
+      const config = parseEnv({
+        ...required,
+        PORT: '5001',
+        DB_PORT: '3307',
+        JWT_EXPIRES_IN_MINUTES: '30',
+        LOGIN_RATE_LIMIT_MAX: '3',
+        LOGIN_RATE_LIMIT_WINDOW_MINUTES: '1',
+      });
 
       expect(config.port).to.equal(5001);
       expect(config.database.port).to.equal(3307);
+      expect(config.auth.tokenTtlSeconds).to.equal(1800);
+      expect(config.loginRateLimit).to.deep.equal({ limit: 3, windowMs: 60_000 });
     });
 
-    it('uses DB_NAME_TEST when NODE_ENV is test', () => {
-      const config = parseEnv({ NODE_ENV: 'test', DB_USER: 'root', DB_NAME_TEST: 'my_test' });
+    it('splits and trims a list of CORS origins', () => {
+      const config = parseEnv({
+        ...required,
+        CORS_ORIGIN: 'http://localhost:5173, https://notes.example.com',
+      });
+
+      expect(config.corsOrigins).to.deep.equal([
+        'http://localhost:5173',
+        'https://notes.example.com',
+      ]);
+    });
+
+    it('rejects a CORS origin that is not an http(s) URL', () => {
+      expect(() => parseEnv({ ...required, CORS_ORIGIN: 'ftp://files.example.com' })).to.throw(
+        /CORS_ORIGIN/,
+      );
+    });
+
+    it('uses the test database, quiet logs and cheap hashing when NODE_ENV is test', () => {
+      const config = parseEnv({ ...required, NODE_ENV: 'test', DB_NAME_TEST: 'my_test' });
 
       expect(config.isTest).to.equal(true);
       expect(config.database.name).to.equal('my_test');
+      expect(config.logLevel).to.equal('silent');
+      expect(config.auth.bcryptSaltRounds).to.equal(4);
+    });
+
+    it('uses info logs in production', () => {
+      const config = parseEnv({ ...required, NODE_ENV: 'production' });
+
+      expect(config.isProduction).to.equal(true);
+      expect(config.logLevel).to.equal('info');
+    });
+
+    it('lets LOG_LEVEL and BCRYPT_SALT_ROUNDS override the defaults', () => {
+      const config = parseEnv({ ...required, LOG_LEVEL: 'warn', BCRYPT_SALT_ROUNDS: '10' });
+
+      expect(config.logLevel).to.equal('warn');
+      expect(config.auth.bcryptSaltRounds).to.equal(10);
     });
 
     it('only allows RSA public key retrieval for a local database', () => {
-      const remote = parseEnv({ DB_USER: 'root', DB_HOST: 'db.example.com' });
+      const remote = parseEnv({ ...required, DB_HOST: 'db.example.com' });
 
       expect(remote.database.allowPublicKeyRetrieval).to.equal(false);
     });
 
-    it('marks production', () => {
-      expect(parseEnv({ NODE_ENV: 'production', DB_USER: 'root' }).isProduction).to.equal(true);
-    });
-
     it('refuses a test database name that does not end in _test', () => {
-      expect(() =>
-        parseEnv({ NODE_ENV: 'test', DB_USER: 'root', DB_NAME_TEST: 'notes_app' }),
-      ).to.throw(/must end in "_test"/);
+      expect(() => parseEnv({ ...required, NODE_ENV: 'test', DB_NAME_TEST: 'notes_app' })).to.throw(
+        /must end in "_test"/,
+      );
     });
 
     it('refuses to run tests against the main database', () => {
       expect(() =>
-        parseEnv({ NODE_ENV: 'test', DB_USER: 'root', DB_NAME: 'x_test', DB_NAME_TEST: 'x_test' }),
+        parseEnv({ ...required, NODE_ENV: 'test', DB_NAME: 'x_test', DB_NAME_TEST: 'x_test' }),
       ).to.throw('DB_NAME_TEST must be different from DB_NAME.');
     });
 
-    it('reports a missing DB_USER', () => {
-      expect(() => parseEnv({})).to.throw(/DB_USER: is required/);
+    it('reports a missing DB_USER and JWT_SECRET', () => {
+      expect(() => parseEnv({})).to.throw(/DB_USER: is required[\s\S]*JWT_SECRET: is required/);
+    });
+
+    it('rejects a JWT_SECRET shorter than 32 characters', () => {
+      expect(() => parseEnv({ ...required, JWT_SECRET: 'short' })).to.throw(
+        /JWT_SECRET: must be at least 32 characters/,
+      );
+    });
+
+    it('rejects bcrypt costs outside 4-15', () => {
+      expect(() => parseEnv({ ...required, BCRYPT_SALT_ROUNDS: '3' })).to.throw(
+        /BCRYPT_SALT_ROUNDS/,
+      );
+      expect(() => parseEnv({ ...required, BCRYPT_SALT_ROUNDS: '16' })).to.throw(
+        /BCRYPT_SALT_ROUNDS/,
+      );
     });
 
     it('reports an out-of-range port', () => {
-      expect(() => parseEnv({ DB_USER: 'root', PORT: '70000' })).to.throw(/PORT/);
+      expect(() => parseEnv({ ...required, PORT: '70000' })).to.throw(/PORT/);
     });
 
     it('rejects database names with unsafe characters', () => {
-      expect(() => parseEnv({ DB_USER: 'root', DB_NAME: 'notes; DROP' })).to.throw(/DB_NAME/);
+      expect(() => parseEnv({ ...required, DB_NAME: 'notes; DROP' })).to.throw(/DB_NAME/);
     });
 
-    it('rejects an unknown NODE_ENV', () => {
-      expect(() => parseEnv({ DB_USER: 'root', NODE_ENV: 'staging' })).to.throw(/NODE_ENV/);
+    it('rejects an unknown NODE_ENV or LOG_LEVEL', () => {
+      expect(() => parseEnv({ ...required, NODE_ENV: 'staging' })).to.throw(/NODE_ENV/);
+      expect(() => parseEnv({ ...required, LOG_LEVEL: 'loud' })).to.throw(/LOG_LEVEL/);
     });
   });
 });
