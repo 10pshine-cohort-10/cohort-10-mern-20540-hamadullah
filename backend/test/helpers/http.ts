@@ -1,5 +1,7 @@
 import express from 'express';
 import type { Request, Response } from 'express';
+import pino from 'pino';
+import type { Logger } from 'pino';
 import sinon from 'sinon';
 
 /** Builds a fake Express request with only the fields a test needs. */
@@ -26,4 +28,9 @@ export function createResponse(): FakeResponse {
 /** A fake `next` function. Its signature fits every form of Express's NextFunction. */
 export function createNext(): sinon.SinonStub<[error?: unknown], undefined> {
   return sinon.stub<[error?: unknown], undefined>();
+}
+
+/** A real but silent Pino logger. Wrap its methods with sinon.spy to check what was logged. */
+export function createSilentLogger(): Logger {
+  return pino({ level: 'silent' });
 }
