@@ -31,6 +31,14 @@ describe('normalizeLinkUrl', () => {
   ])('rejects %j', (input) => {
     expect(normalizeLinkUrl(input)).toBeNull();
   });
+
+  it('answers quickly for a long input that looks almost like an email', () => {
+    // The old email pattern backtracked on this and took over a second.
+    const input = `a@${'.'.repeat(50_000)}/`;
+    const started = performance.now();
+    normalizeLinkUrl(input);
+    expect(performance.now() - started).toBeLessThan(250);
+  });
 });
 
 describe('isSafeLinkUrl', () => {
