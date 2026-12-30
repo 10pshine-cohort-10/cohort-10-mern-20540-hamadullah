@@ -1,4 +1,4 @@
-import axios, { AxiosError } from 'axios';
+import axios, { AxiosError, AxiosHeaders } from 'axios';
 import type { AxiosResponse } from 'axios';
 
 /** One problem with one field, exactly as the backend sends it. */
@@ -61,8 +61,10 @@ function isApiErrorBody(value: unknown): value is ApiErrorBody {
 }
 
 function readRetryAfter(headers: AxiosResponse['headers']): number | undefined {
-  // axios gives header names in lower case.
-  const raw: unknown = headers['retry-after'];
+  // Header names are not case-sensitive. AxiosHeaders.get() ignores case;
+  // a plain object (rare) is read by its usual lower-case name.
+  const raw: unknown =
+    headers instanceof AxiosHeaders ? headers.get('retry-after') : headers['retry-after'];
   const seconds = typeof raw === 'string' ? Number.parseInt(raw, 10) : Number.NaN;
   return Number.isFinite(seconds) && seconds >= 0 ? seconds : undefined;
 }
