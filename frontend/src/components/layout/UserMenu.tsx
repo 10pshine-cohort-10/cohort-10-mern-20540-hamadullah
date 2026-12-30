@@ -1,9 +1,13 @@
-import { ChevronDown, LogOut } from 'lucide-react';
+import { ChevronDown, LogOut, UserRound } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
+import { Link } from 'react-router';
 import { useAuth } from '../../context/auth';
 import { initials } from '../../lib/initials';
 import { Spinner } from '../ui/Spinner';
+
+const itemClasses =
+  'flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm text-ink transition-colors hover:bg-surface-muted focus-visible:bg-surface-muted disabled:opacity-60';
 
 /**
  * The account menu in the header. Keyboard: Enter, Space or ↓ opens it,
@@ -15,7 +19,7 @@ export function UserMenu() {
   const [loggingOut, setLoggingOut] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const itemsRef = useRef<HTMLButtonElement[]>([]);
+  const itemsRef = useRef<(HTMLElement | null)[]>([]);
   const menuId = useId();
 
   const focusItem = (index: number) => {
@@ -61,7 +65,7 @@ export function UserMenu() {
   };
 
   const onMenuKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const current = itemsRef.current.indexOf(document.activeElement as HTMLButtonElement);
+    const current = itemsRef.current.indexOf(document.activeElement as HTMLElement | null);
     switch (event.key) {
       case 'Escape':
         event.preventDefault();
@@ -141,9 +145,23 @@ export function UserMenu() {
             <p className="truncate text-sm text-ink-muted">{user.email}</p>
           </div>
           <div className="my-1 h-px bg-line" role="separator" />
+          <Link
+            ref={(element) => {
+              itemsRef.current[0] = element;
+            }}
+            to="/profile"
+            role="menuitem"
+            onClick={() => {
+              close(false);
+            }}
+            className={itemClasses}
+          >
+            <UserRound aria-hidden="true" className="size-4 text-ink-muted" />
+            Profile
+          </Link>
           <button
             ref={(element) => {
-              itemsRef.current = element ? [element] : [];
+              itemsRef.current[1] = element;
             }}
             type="button"
             role="menuitem"
@@ -151,7 +169,7 @@ export function UserMenu() {
             onClick={() => {
               void onLogout();
             }}
-            className="flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm text-ink transition-colors hover:bg-surface-muted focus-visible:bg-surface-muted disabled:opacity-60"
+            className={itemClasses}
           >
             {loggingOut ? (
               <Spinner />

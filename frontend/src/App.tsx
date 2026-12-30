@@ -5,6 +5,7 @@ import { DashboardPage } from './pages/DashboardPage';
 import { LoginPage } from './pages/LoginPage';
 import { NoteEditorRoute } from './pages/NoteEditorRoute';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { ProfilePage } from './pages/ProfilePage';
 import { SignupPage } from './pages/SignupPage';
 import { ProtectedRoute } from './routes/ProtectedRoute';
 import { PublicOnlyRoute } from './routes/PublicOnlyRoute';
@@ -28,6 +29,7 @@ export const appRoutes = createRoutesFromElements(
         <Route path="/" element={<DashboardPage />} />
         <Route path="/notes/new" element={<NoteEditorRoute />} />
         <Route path="/notes/:id" element={<NoteEditorRoute />} />
+        <Route path="/profile" element={<ProfilePage />} />
       </Route>
     </Route>
 
