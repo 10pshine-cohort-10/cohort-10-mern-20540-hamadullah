@@ -7,6 +7,7 @@ import { toApiError } from '../../api/client';
 import { NOTE_CONTENT_MAX_LENGTH, NOTE_TITLE_MAX_LENGTH, notesApi } from '../../api/notes';
 import type { Note } from '../../api/notes';
 import { useToast } from '../../context/toast';
+import { useReportUnsavedChanges } from '../../context/unsaved-changes';
 import { clearDraft, readDraft, saveDraft } from '../../lib/drafts';
 import type { Draft } from '../../lib/drafts';
 import { cn } from '../../lib/cn';
@@ -96,6 +97,9 @@ export function NoteEditor({ note, userId }: NoteEditorProps) {
   const [html, setHtml] = useState(baseline.html);
   // A restored backup is unsaved work, even if it happens to match the saved note.
   const dirty = restoredDraft !== null || title !== baseline.title || html !== baseline.html;
+
+  // Tells the account menu, so logging out asks before deleting this work.
+  useReportUnsavedChanges(dirty);
 
   // Event handlers and cleanups read these, so they always see the latest values.
   const latestRef = useRef<Latest>({ title, html, dirty });
