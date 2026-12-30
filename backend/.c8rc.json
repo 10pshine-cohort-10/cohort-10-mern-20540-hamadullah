@@ -1,0 +1,8 @@
+{
+  "all": true,
+  "src": ["src"],
+  "include": ["src/**/*.ts"],
+  "exclude": ["src/server.ts", "src/db/migrate.ts", "src/db/create-database.ts"],
+  "reporter": ["text", "lcov"],
+  "reports-dir": "coverage"
+}
