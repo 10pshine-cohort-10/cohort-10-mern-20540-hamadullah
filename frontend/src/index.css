@@ -1,0 +1,152 @@
+@import 'tailwindcss';
+
+/* `dark:` utilities follow the data-theme attribute set by ThemeProvider (not the OS). */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/*
+ * Design tokens: "Paper & Ink".
+ * Every colour in the app comes from these variables, so light and dark mode
+ * only differ here. All text/background pairs meet WCAG AA contrast (4.5:1).
+ */
+:root {
+  color-scheme: light;
+  --paper: #faf8f4;
+  --surface: #ffffff;
+  --surface-muted: #f3efe8;
+  --ink: #1f1d1a;
+  --ink-muted: #6b655c;
+  --line: #e7e2d9;
+  --line-strong: #d3cbbd;
+  --accent: #2f6f62;
+  --accent-hover: #275d52;
+  --accent-soft: #e3efeb;
+  --on-accent: #ffffff;
+  --danger: #b5452f;
+  --danger-hover: #9c3a27;
+  --danger-soft: #f8e6e1;
+  --focus: #2f6f62;
+  --shadow-rgb: 41 33 22;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #1a1917;
+  --surface: #23211f;
+  --surface-muted: #2b2926;
+  --ink: #ece8e1;
+  --ink-muted: #a39c91;
+  --line: #34312d;
+  --line-strong: #4a453f;
+  --accent: #6fb3a3;
+  --accent-hover: #86c3b5;
+  --accent-soft: #243631;
+  --on-accent: #10201c;
+  --danger: #e07a64;
+  --danger-hover: #e98f7c;
+  --danger-soft: #3a2420;
+  --focus: #86c3b5;
+  --shadow-rgb: 0 0 0;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-danger: var(--danger);
+  --color-danger-hover: var(--danger-hover);
+  --color-danger-soft: var(--danger-soft);
+  --color-focus: var(--focus);
+
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-serif: 'Source Serif 4 Variable', Georgia, 'Times New Roman', serif;
+  --font-mono: ui-monospace, 'Cascadia Code', 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  --radius-control: 0.625rem;
+  --radius-card: 0.875rem;
+
+  --shadow-card:
+    0 1px 2px rgb(var(--shadow-rgb) / 0.06), 0 6px 20px -8px rgb(var(--shadow-rgb) / 0.12);
+  --shadow-popover:
+    0 2px 6px rgb(var(--shadow-rgb) / 0.08), 0 16px 40px -12px rgb(var(--shadow-rgb) / 0.25);
+
+  --animate-fade-in: fade-in 180ms ease-out both;
+  --animate-pop-in: pop-in 140ms ease-out both;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--paper);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--paper);
+  }
+
+  /* One visible focus style for every keyboard-focusable element. */
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--accent-soft);
+    color: var(--ink);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Faint ruled lines, like notebook paper. Used on the sign-in side panel. */
+.ruled-paper {
+  background-color: var(--surface-muted);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 31px,
+    color-mix(in srgb, var(--line-strong) 55%, transparent) 31px,
+    color-mix(in srgb, var(--line-strong) 55%, transparent) 32px
+  );
+}
