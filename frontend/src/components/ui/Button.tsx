@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 import { cn } from '../../lib/cn';
 import { buttonClasses } from './button-classes';
 import type { Size, Variant } from './button-classes';
@@ -11,6 +11,8 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   loading?: boolean;
   /** Text shown next to the spinner while loading, e.g. "Logging in…". */
   loadingText?: string;
+  /** React 19 passes `ref` like any other prop. */
+  ref?: Ref<HTMLButtonElement>;
   children: ReactNode;
 }
 
@@ -23,10 +25,12 @@ export function Button({
   className,
   children,
   type = 'button',
+  ref,
   ...rest
 }: ButtonProps) {
   return (
     <button
+      ref={ref}
       type={type}
       disabled={disabled === true || loading}
       aria-busy={loading || undefined}

@@ -8,6 +8,7 @@ import { RouterProvider } from 'react-router/dom';
 import { appRoutes } from './App';
 import { AuthProvider } from './context/AuthProvider';
 import { ThemeProvider } from './context/ThemeProvider';
+import { ToastProvider } from './context/ToastProvider';
 
 const container = document.getElementById('root');
 if (!container) {
@@ -20,7 +21,9 @@ createRoot(container).render(
   <StrictMode>
     <ThemeProvider>
       <AuthProvider>
-        <RouterProvider router={router} />
+        <ToastProvider>
+          <RouterProvider router={router} />
+        </ToastProvider>
       </AuthProvider>
     </ThemeProvider>
   </StrictMode>,
