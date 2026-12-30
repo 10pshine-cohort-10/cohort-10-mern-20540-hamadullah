@@ -17,6 +17,8 @@
   --ink-muted: #6b655c;
   --line: #e7e2d9;
   --line-strong: #d3cbbd;
+  /* Borders of fields and menus: at least 3:1 against every background (WCAG 1.4.11). */
+  --control-border: #8a8274;
   --accent: #2f6f62;
   --accent-hover: #275d52;
   --accent-soft: #e3efeb;
@@ -37,6 +39,7 @@
   --ink-muted: #a39c91;
   --line: #34312d;
   --line-strong: #4a453f;
+  --control-border: #7d766b;
   --accent: #6fb3a3;
   --accent-hover: #86c3b5;
   --accent-soft: #243631;
@@ -56,6 +59,7 @@
   --color-ink-muted: var(--ink-muted);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
+  --color-control-border: var(--control-border);
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
   --color-accent-soft: var(--accent-soft);

@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import { Search, X } from 'lucide-react';
 import { useEffect, useEffectEvent, useId, useState } from 'react';
 import { SEARCH_MAX_LENGTH } from '../../api/notes';
@@ -24,7 +25,7 @@ export function NotesToolbar({
   onSearch,
   onPinnedOnlyChange,
   onSortChange,
-}: NotesToolbarProps) {
+}: NotesToolbarProps): ReactElement {
   const sortId = useId();
   const [draft, setDraft] = useState(query.search);
   // When the URL changes from outside (Back button, "Clear search"), show its search text.
@@ -80,7 +81,7 @@ export function NotesToolbar({
               onSearch('');
             }
           }}
-          className="h-11 w-full rounded-full border border-line-strong bg-surface pr-11 pl-10 text-[15px] text-ink transition-colors placeholder:text-ink-muted hover:border-ink-muted focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-offset-0 [&::-webkit-search-cancel-button]:hidden"
+          className="h-11 w-full rounded-full border border-control-border bg-surface pr-11 pl-10 text-[15px] text-ink transition-colors placeholder:text-ink-muted hover:border-ink-muted focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-offset-0 [&::-webkit-search-cancel-button]:hidden"
         />
         {draft !== '' && (
           <button
@@ -139,7 +140,7 @@ export function NotesToolbar({
               }
             }}
             className={cn(
-              'h-10 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink',
+              'h-10 rounded-[var(--radius-control)] border border-control-border bg-surface px-3 text-sm text-ink',
               'hover:border-ink-muted focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-offset-0',
             )}
           >
