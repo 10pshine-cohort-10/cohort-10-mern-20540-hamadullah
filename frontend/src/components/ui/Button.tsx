@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
+import type { ButtonHTMLAttributes, ReactElement, ReactNode, Ref } from 'react';
 import { cn } from '../../lib/cn';
 import { buttonClasses } from './button-classes';
 import type { Size, Variant } from './button-classes';
@@ -27,7 +27,7 @@ export function Button({
   type = 'button',
   ref,
   ...rest
-}: ButtonProps) {
+}: ButtonProps): ReactElement {
   return (
     <button
       ref={ref}

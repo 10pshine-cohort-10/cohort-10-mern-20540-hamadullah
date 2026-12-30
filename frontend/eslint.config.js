@@ -24,6 +24,8 @@ export default defineConfig(
     plugins: { 'react-refresh': reactRefresh },
     rules: {
       '@typescript-eslint/no-explicit-any': 'error',
+      // Every exported function states its parameter and return types.
+      '@typescript-eslint/explicit-module-boundary-types': 'error',
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
       '@typescript-eslint/no-unused-vars': [

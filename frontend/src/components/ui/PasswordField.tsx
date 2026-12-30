@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { TextFieldProps } from './TextField';
@@ -6,7 +7,7 @@ import { TextField } from './TextField';
 type PasswordFieldProps = Omit<TextFieldProps, 'type' | 'trailing'>;
 
 /** A password input with a button that shows or hides what was typed. */
-export function PasswordField(props: PasswordFieldProps) {
+export function PasswordField(props: PasswordFieldProps): ReactElement {
   const [visible, setVisible] = useState(false);
   const generatedId = useId();
   const inputId = props.id ?? generatedId;

@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import { cn } from '../../lib/cn';
 
 interface SpinnerProps {
@@ -5,7 +6,7 @@ interface SpinnerProps {
 }
 
 /** A decorative spinner. Pair it with visible or screen-reader text that says what is loading. */
-export function Spinner({ className }: SpinnerProps) {
+export function Spinner({ className }: SpinnerProps): ReactElement {
   return (
     <span
       aria-hidden="true"

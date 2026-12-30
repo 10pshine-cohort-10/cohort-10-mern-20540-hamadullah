@@ -1,8 +1,9 @@
+import type { ReactElement } from 'react';
 import { Link } from 'react-router';
 import { buttonClasses } from '../components/ui/button-classes';
 import { Logo } from '../components/ui/Logo';
 
-export function NotFoundPage() {
+export function NotFoundPage(): ReactElement {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center px-4 text-center">
       <title>Page not found · Notes</title>

@@ -1,7 +1,7 @@
 import { CalendarDays, LogOut, Mail, NotebookPen, RotateCw, UserRound } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { Link } from 'react-router';
 import { notesApi } from '../api/notes';
 import { Button } from '../components/ui/Button';
@@ -13,7 +13,7 @@ import { initials } from '../lib/initials';
 type CountResult = { attempt: number; count: number | null };
 
 /** Name, email, join date, how many notes I have, and a logout button. */
-export function ProfilePage() {
+export function ProfilePage(): ReactElement | null {
   const { user, logout } = useAuth();
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<CountResult | null>(null);

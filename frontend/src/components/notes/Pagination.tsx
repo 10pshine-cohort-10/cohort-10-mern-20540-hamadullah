@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Pagination as PaginationInfo } from '../../api/notes';
 import { Button } from '../ui/Button';
@@ -8,7 +9,7 @@ interface PaginationProps {
 }
 
 /** "Previous · Page 2 of 5 · Next". Hidden when everything fits on one page. */
-export function Pagination({ pagination, onPageChange }: PaginationProps) {
+export function Pagination({ pagination, onPageChange }: PaginationProps): ReactElement | null {
   if (pagination.totalPages <= 1) {
     return null;
   }

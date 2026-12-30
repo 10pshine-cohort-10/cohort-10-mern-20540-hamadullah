@@ -1,6 +1,6 @@
 import { Check, Circle } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
-import type { SubmitEvent } from 'react';
+import type { ReactElement, SubmitEvent } from 'react';
 import { Link, useLocation } from 'react-router';
 import { toApiError } from '../api/client';
 import { Alert } from '../components/ui/Alert';
@@ -55,7 +55,7 @@ function PasswordChecklist({ password, id }: { password: string; id: string }) {
   );
 }
 
-export function SignupPage() {
+export function SignupPage(): ReactElement {
   const { signup } = useAuth();
   const location = useLocation();
   const checklistId = useId();

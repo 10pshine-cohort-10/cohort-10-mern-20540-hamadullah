@@ -1,7 +1,7 @@
 import { EditorContent, useEditor } from '@tiptap/react';
 import { Save } from 'lucide-react';
 import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
-import type { SubmitEvent } from 'react';
+import type { ReactElement, SubmitEvent } from 'react';
 import { useBlocker, useNavigate } from 'react-router';
 import { toApiError } from '../../api/client';
 import { NOTE_CONTENT_MAX_LENGTH, NOTE_TITLE_MAX_LENGTH, notesApi } from '../../api/notes';
@@ -42,7 +42,7 @@ interface Latest {
  * - A backup copy of unsaved text is kept in sessionStorage. If the session expires, the
  *   app goes to the login page and this copy is restored after logging in again.
  */
-export function NoteEditor({ note, userId }: NoteEditorProps) {
+export function NoteEditor({ note, userId }: NoteEditorProps): ReactElement {
   const navigate = useNavigate();
   const { notify } = useToast();
   const draftKey = note ? note.id : 'new';

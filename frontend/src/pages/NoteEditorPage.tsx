@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import { FileQuestionMark, Plus, RotateCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
@@ -27,7 +28,7 @@ function parseNoteId(value: string): number | null {
  * /notes/new and /notes/:id. This file and the TipTap editor are loaded only when one
  * of these pages is opened, so the dashboard and login pages stay small and fast.
  */
-export function NoteEditorPage() {
+export function NoteEditorPage(): ReactElement | null {
   const { id } = useParams();
   const { user } = useAuth();
   if (!user) {

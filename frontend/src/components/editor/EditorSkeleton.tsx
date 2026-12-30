@@ -1,10 +1,11 @@
+import type { ReactElement } from 'react';
 import { Skeleton } from '../ui/Skeleton';
 
 /**
  * Shown while the editor code or the note is loading.
  * It imports nothing from TipTap, so it can be shown before the editor bundle arrives.
  */
-export function EditorSkeleton() {
+export function EditorSkeleton(): ReactElement {
   return (
     <div aria-busy="true" className="mx-auto max-w-3xl">
       <p role="status" className="sr-only">

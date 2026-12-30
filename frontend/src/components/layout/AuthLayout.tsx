@@ -1,9 +1,10 @@
+import type { ReactElement } from 'react';
 import { Outlet } from 'react-router';
 import { Logo } from '../ui/Logo';
 import { ThemeToggle } from './ThemeToggle';
 
 /** Two columns on large screens (quiet "paper" panel + form); just the form on phones. */
-export function AuthLayout() {
+export function AuthLayout(): ReactElement {
   return (
     <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
       <aside className="ruled-paper hidden flex-col justify-between border-r border-line p-12 lg:flex">

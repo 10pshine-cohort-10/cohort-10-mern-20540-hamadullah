@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import { cn } from '../../lib/cn';
 
 interface LogoProps {
@@ -5,7 +6,7 @@ interface LogoProps {
 }
 
 /** The app's mark and name. The SVG is decorative; the word "Notes" is the accessible text. */
-export function Logo({ className }: LogoProps) {
+export function Logo({ className }: LogoProps): ReactElement {
   return (
     <span className={cn('inline-flex items-center gap-2.5', className)}>
       <svg aria-hidden="true" viewBox="0 0 32 32" className="size-8 shrink-0">

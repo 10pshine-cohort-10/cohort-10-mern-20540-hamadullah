@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
 
@@ -30,7 +30,7 @@ export function ConfirmDialog({
   danger = false,
   onConfirm,
   onCancel,
-}: ConfirmDialogProps) {
+}: ConfirmDialogProps): ReactElement {
   const cancelRef = useRef<HTMLButtonElement>(null);
   return (
     <Dialog

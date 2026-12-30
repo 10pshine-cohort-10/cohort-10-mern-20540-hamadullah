@@ -1,7 +1,8 @@
+import type { ReactElement } from 'react';
 import { Moon, Sun } from 'lucide-react';
 import { useTheme } from '../../context/theme';
 
-export function ThemeToggle() {
+export function ThemeToggle(): ReactElement {
   const { theme, toggleTheme } = useTheme();
   const nextTheme = theme === 'dark' ? 'light' : 'dark';
 

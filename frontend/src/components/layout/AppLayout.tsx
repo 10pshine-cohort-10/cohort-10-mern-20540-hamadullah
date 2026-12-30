@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import { NotebookPen } from 'lucide-react';
 import { Link, NavLink, Outlet } from 'react-router';
 import { UnsavedChangesProvider } from '../../context/UnsavedChangesProvider';
@@ -7,7 +8,7 @@ import { ThemeToggle } from './ThemeToggle';
 import { UserMenu } from './UserMenu';
 
 /** The frame around every logged-in page: header with navigation, theme toggle and account menu. */
-export function AppLayout() {
+export function AppLayout(): ReactElement {
   return (
     <UnsavedChangesProvider>
       <div className="flex min-h-dvh flex-col">
