@@ -40,7 +40,7 @@ export const tokenService = {
       throw invalidToken();
     }
 
-    const userId = typeof payload === 'string' ? NaN : Number(payload.sub);
+    const userId = typeof payload === 'string' ? Number.NaN : Number(payload.sub);
     if (!Number.isSafeInteger(userId) || userId <= 0) {
       throw invalidToken();
     }

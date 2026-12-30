@@ -164,8 +164,9 @@ describe('logging', () => {
     await request(app).delete(`/api/notes/${noteId}`).set('Cookie', cookie).expect(200);
 
     const raw = capture.raw();
-    for (const secret of [secretTitle, secretContent, secretSearch]) {
-      expect(raw, secret).to.not.include(secret);
+    const secrets = { title: secretTitle, content: secretContent, search: secretSearch };
+    for (const [field, secret] of Object.entries(secrets)) {
+      expect(raw, `the note ${field} leaked into the logs`).to.not.include(secret);
     }
 
     const lines = capture.lines();
