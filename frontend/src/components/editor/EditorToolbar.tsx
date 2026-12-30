@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
-import type { KeyboardEvent } from 'react';
+import type { KeyboardEvent, ReactElement } from 'react';
 import { cn } from '../../lib/cn';
 
 interface ToolbarState {
@@ -202,7 +202,7 @@ interface EditorToolbarProps {
  * The formatting toolbar. It is one Tab stop: arrow keys move between buttons
  * (the "roving tabindex" pattern), and aria-pressed says which styles are on.
  */
-export function EditorToolbar({ editor, onLinkClick }: EditorToolbarProps) {
+export function EditorToolbar({ editor, onLinkClick }: EditorToolbarProps): ReactElement {
   // Re-renders the toolbar only when one of these values changes, not on every key press.
   const state = useEditorState({
     editor,

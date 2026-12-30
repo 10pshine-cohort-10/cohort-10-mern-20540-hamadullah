@@ -1,6 +1,6 @@
 import { ChevronDown, LogOut, UserRound } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
-import type { KeyboardEvent } from 'react';
+import type { KeyboardEvent, ReactElement } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '../../context/auth';
 import { useUnsavedChanges } from '../../context/unsaved-changes';
@@ -15,7 +15,7 @@ const itemClasses =
  * The account menu in the header. Keyboard: Enter, Space or ↓ opens it,
  * ↑/↓/Home/End move between items, Escape closes it and returns focus to the button.
  */
-export function UserMenu() {
+export function UserMenu(): ReactElement | null {
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
   const { hasUnsavedChanges } = useUnsavedChanges();

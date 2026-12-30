@@ -1,10 +1,11 @@
+import type { ReactElement } from 'react';
 import { WifiOff } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Logo } from '../ui/Logo';
 import { Spinner } from '../ui/Spinner';
 
 /** Shown instead of any page while the session check runs, so no wrong page flashes. */
-export function SessionCheckScreen() {
+export function SessionCheckScreen(): ReactElement {
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-6 px-4">
       <Logo />
@@ -17,7 +18,7 @@ export function SessionCheckScreen() {
 }
 
 /** Shown when the server cannot be reached during the first session check. */
-export function ServerUnavailableScreen({ onRetry }: { onRetry: () => void }) {
+export function ServerUnavailableScreen({ onRetry }: { onRetry: () => void }): ReactElement {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center px-4 text-center">
       <WifiOff aria-hidden="true" className="size-10 text-ink-muted" />

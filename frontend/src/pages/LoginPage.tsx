@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import type { SubmitEvent } from 'react';
+import type { ReactElement, SubmitEvent } from 'react';
 import { Link, useLocation } from 'react-router';
 import { toApiError } from '../api/client';
 import { Alert } from '../components/ui/Alert';
@@ -18,7 +18,7 @@ const validators: Record<LoginField, (value: string) => string | undefined> = {
   password: validateLoginPassword,
 };
 
-export function LoginPage() {
+export function LoginPage(): ReactElement {
   const { login, endReason, clearEndReason } = useAuth();
   const location = useLocation();
   const [values, setValues] = useState<Record<LoginField, string>>({ email: '', password: '' });

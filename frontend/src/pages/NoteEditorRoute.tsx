@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import { lazy, Suspense } from 'react';
 import { EditorSkeleton } from '../components/editor/EditorSkeleton';
 
@@ -7,7 +8,7 @@ const NoteEditorPage = lazy(async () => ({
 }));
 
 /** /notes/new and /notes/:id: shows a skeleton while the editor code downloads. */
-export function NoteEditorRoute() {
+export function NoteEditorRoute(): ReactElement {
   return (
     <Suspense fallback={<EditorSkeleton />}>
       <NoteEditorPage />

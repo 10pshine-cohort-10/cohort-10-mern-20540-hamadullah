@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import { Pin, PinOff, Trash2 } from 'lucide-react';
 import { Link } from 'react-router';
 import type { NoteSummary } from '../../api/notes';
@@ -20,7 +21,7 @@ const iconButton =
  * One note in the grid. The whole card opens the note (the title link is stretched
  * over it), while the pin and delete buttons sit above that link.
  */
-export function NoteCard({ note, pinBusy, onTogglePin, onDelete }: NoteCardProps) {
+export function NoteCard({ note, pinBusy, onTogglePin, onDelete }: NoteCardProps): ReactElement {
   return (
     <article
       className={cn(
@@ -98,7 +99,7 @@ export function NoteCard({ note, pinBusy, onTogglePin, onDelete }: NoteCardProps
 }
 
 /** A placeholder card with the same size as a real one. */
-export function NoteCardSkeleton() {
+export function NoteCardSkeleton(): ReactElement {
   return (
     <div className="flex h-full flex-col rounded-[var(--radius-card)] border border-line bg-surface p-5">
       <Skeleton className="h-5 w-2/3" />

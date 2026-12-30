@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { authApi } from '../api/auth';
 import type { LoginInput, SignupInput, User } from '../api/auth';
 import { onSessionExpired, toApiError } from '../api/client';
@@ -20,7 +20,7 @@ interface AuthState {
  * Knows who is logged in. The login token itself lives only in an httpOnly cookie,
  * so this provider just keeps the user's public details in memory.
  */
-export function AuthProvider({ children }: { children: ReactNode }) {
+export function AuthProvider({ children }: { children: ReactNode }): ReactElement {
   const [state, setState] = useState<AuthState>({
     status: 'checking',
     user: null,

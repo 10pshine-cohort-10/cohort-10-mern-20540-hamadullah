@@ -1,6 +1,6 @@
 import type { Editor } from '@tiptap/core';
 import { useRef, useState } from 'react';
-import type { SubmitEvent } from 'react';
+import type { ReactElement, SubmitEvent } from 'react';
 import { normalizeLinkUrl } from '../../lib/links';
 import { Button } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
@@ -16,7 +16,7 @@ interface LinkDialogProps {
  * the same as the server keeps. "example.com" becomes "https://example.com".
  * Render it only while it is open, so it starts fresh each time.
  */
-export function LinkDialog({ editor, onClose }: LinkDialogProps) {
+export function LinkDialog({ editor, onClose }: LinkDialogProps): ReactElement {
   const existing = editor.getAttributes('link').href as string | undefined;
   const [value, setValue] = useState(existing ?? '');
   const [error, setError] = useState<string | undefined>();

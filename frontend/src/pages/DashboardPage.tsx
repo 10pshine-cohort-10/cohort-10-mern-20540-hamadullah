@@ -1,6 +1,6 @@
 import { NotebookPen, Pin, Plus, RotateCw, SearchX } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router';
 import { toApiError } from '../api/client';
 import { notesApi } from '../api/notes';
@@ -21,7 +21,7 @@ import type { DashboardQuery } from '../lib/dashboard-query';
 const SKELETON_COUNT = 6;
 
 /** The home page: the user's notes as a searchable, sortable, paged grid. */
-export function DashboardPage() {
+export function DashboardPage(): ReactElement {
   const { user } = useAuth();
   const { notify } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();

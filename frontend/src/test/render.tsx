@@ -1,5 +1,7 @@
 import { render } from '@testing-library/react';
+import type { RenderResult } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { UserEvent } from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { createMemoryRouter, Outlet, useLocation } from 'react-router';
 import type { RouteObject } from 'react-router';
@@ -9,7 +11,7 @@ import { AuthProvider } from '../context/AuthProvider';
 import { ThemeProvider } from '../context/ThemeProvider';
 import { ToastProvider } from '../context/ToastProvider';
 import { installFakeApi, notesPageReply } from './fake-api';
-import type { FakeRoutes } from './fake-api';
+import type { FakeApi, FakeRoutes } from './fake-api';
 
 /** Prints the current URL so tests can check where the router went. */
 function LocationProbe() {
@@ -28,13 +30,19 @@ interface RenderOptions {
   fakeTimers?: boolean;
 }
 
+export type RenderAppResult = RenderResult & {
+  api: FakeApi;
+  user: UserEvent;
+  router: ReturnType<typeof createMemoryRouter>;
+};
+
 /** Renders the app with every provider, a fake API, a memory router and user-event. */
 export function renderApp({
   route = '/',
   api = {},
   children,
   fakeTimers = false,
-}: RenderOptions = {}) {
+}: RenderOptions = {}): RenderAppResult {
   // The dashboard always asks for notes; tests that do not care get an empty list.
   const fakeApi = installFakeApi({ 'GET /notes': notesPageReply([]), ...api });
   const user = userEvent.setup(fakeTimers ? { advanceTimers: jest.advanceTimersByTime } : {});

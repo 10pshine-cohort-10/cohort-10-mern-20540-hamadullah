@@ -1,5 +1,5 @@
 import { CircleAlert, CircleCheck, Info } from 'lucide-react';
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { cn } from '../../lib/cn';
 
 type Tone = 'error' | 'info' | 'success';
@@ -20,7 +20,7 @@ const toneClasses: Record<Tone, string> = {
 const icons = { error: CircleAlert, info: Info, success: CircleCheck };
 
 /** Errors are announced immediately (role="alert"); info and success politely (role="status"). */
-export function Alert({ tone, title, children, className }: AlertProps) {
+export function Alert({ tone, title, children, className }: AlertProps): ReactElement {
   const Icon = icons[tone];
   return (
     <div

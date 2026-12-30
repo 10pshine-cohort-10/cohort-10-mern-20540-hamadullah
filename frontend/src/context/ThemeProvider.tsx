@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { getInitialTheme, THEME_STORAGE_KEY, ThemeContext } from './theme';
 import type { Theme } from './theme';
 
 /** Holds light/dark mode, applies it to <html data-theme> and remembers it between visits. */
-export function ThemeProvider({ children }: { children: ReactNode }) {
+export function ThemeProvider({ children }: { children: ReactNode }): ReactElement {
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
 
   useEffect(() => {

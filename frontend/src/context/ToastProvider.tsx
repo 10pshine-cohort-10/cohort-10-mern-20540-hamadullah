@@ -1,6 +1,6 @@
 import { CircleAlert, CircleCheck, Info, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { cn } from '../lib/cn';
 import { ToastContext } from './toast';
 import type { Toast, ToastTone } from './toast';
@@ -16,7 +16,7 @@ const icons = { success: CircleCheck, error: CircleAlert, info: Info };
  * Shows short messages ("Note deleted"). They are announced by screen readers:
  * errors immediately (role="alert"), others politely (role="status").
  */
-export function ToastProvider({ children }: { children: ReactNode }) {
+export function ToastProvider({ children }: { children: ReactNode }): ReactElement {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const nextId = useRef(1);
   const timers = useRef(new Map<number, number>());
