@@ -22,7 +22,8 @@
     "db:migrate:status": "tsx src/db/migrate.ts executed",
     "test": "cross-env NODE_ENV=test mocha",
     "test:unit": "cross-env NODE_ENV=test mocha --config .mocharc.unit.json",
-    "test:coverage": "cross-env NODE_ENV=test c8 mocha"
+    "test:coverage": "npm run coverage:build && cross-env NODE_ENV=test c8 mocha --config .mocharc.coverage.json",
+    "coverage:build": "node -e \"require('node:fs').rmSync('coverage-build',{recursive:true,force:true})\" && tsc -p tsconfig.coverage.json"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
