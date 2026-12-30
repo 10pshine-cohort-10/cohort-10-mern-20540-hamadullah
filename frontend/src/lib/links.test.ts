@@ -1,0 +1,44 @@
+import { isSafeLinkUrl, normalizeLinkUrl } from './links';
+
+describe('normalizeLinkUrl', () => {
+  it.each([
+    ['https://example.com', 'https://example.com'],
+    ['http://example.com/a?b=1#c', 'http://example.com/a?b=1#c'],
+    ['  HTTPS://Example.com  ', 'HTTPS://Example.com'],
+    ['example.com', 'https://example.com'],
+    ['www.example.com/path', 'https://www.example.com/path'],
+    ['localhost:5173/notes', 'https://localhost:5173/notes'],
+    ['ada@example.com', 'mailto:ada@example.com'],
+    ['mailto:ada@example.com', 'mailto:ada@example.com'],
+  ])('accepts %s', (input, expected) => {
+    expect(normalizeLinkUrl(input)).toBe(expected);
+  });
+
+  it.each([
+    '',
+    '   ',
+    'javascript:alert(1)',
+    'JavaScript:alert(1)',
+    'data:text/html,<script>alert(1)</script>',
+    'vbscript:msgbox(1)',
+    'ftp://example.com',
+    'file:///etc/passwd',
+    'https://exa mple.com',
+    'not a link',
+    'word',
+    'https://',
+    'mailto:',
+  ])('rejects %j', (input) => {
+    expect(normalizeLinkUrl(input)).toBeNull();
+  });
+});
+
+describe('isSafeLinkUrl', () => {
+  it('allows only http, https and mailto links that parse', () => {
+    expect(isSafeLinkUrl('https://example.com')).toBe(true);
+    expect(isSafeLinkUrl('mailto:ada@example.com')).toBe(true);
+    expect(isSafeLinkUrl('javascript:alert(1)')).toBe(false);
+    expect(isSafeLinkUrl('example.com')).toBe(false);
+    expect(isSafeLinkUrl('https://a b.com')).toBe(false);
+  });
+});
