@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import type { InputHTMLAttributes, ReactNode, Ref } from 'react';
+import type { InputHTMLAttributes, ReactElement, ReactNode, Ref } from 'react';
 import { cn } from '../../lib/cn';
 
 export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'id'> {
@@ -26,7 +26,7 @@ export function TextField({
   id,
   className,
   ...inputProps
-}: TextFieldProps) {
+}: TextFieldProps): ReactElement {
   const generatedId = useId();
   const inputId = id ?? generatedId;
   const hintId = `${inputId}-hint`;
@@ -48,7 +48,7 @@ export function TextField({
             'h-11 w-full rounded-[var(--radius-control)] border bg-surface px-3.5 text-[15px] text-ink',
             'placeholder:text-ink-muted transition-colors duration-150',
             'focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-offset-0',
-            error ? 'border-danger' : 'border-line-strong hover:border-ink-muted',
+            error ? 'border-danger' : 'border-control-border hover:border-ink-muted',
             trailing ? 'pr-12' : undefined,
           )}
           {...inputProps}
