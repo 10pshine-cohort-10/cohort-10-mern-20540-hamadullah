@@ -265,10 +265,11 @@ export function EditorToolbar({ editor, onLinkClick }: EditorToolbarProps): Reac
       aria-label="Formatting"
       aria-controls="note-content"
       onKeyDown={handleKeyDown}
-      className="flex flex-wrap items-center gap-0.5 rounded-[var(--radius-control)] border border-line bg-surface p-1 shadow-sm"
+      // Phones: one row that scrolls sideways, so the sticky bar stays short. Wider: wraps.
+      className="flex flex-nowrap items-center gap-0.5 overflow-x-auto rounded-[var(--radius-control)] border border-line bg-surface p-1 shadow-sm sm:flex-wrap sm:overflow-x-visible"
     >
       {groups.map((group, groupIndex) => (
-        <div key={group[0].label} className="flex items-center gap-0.5">
+        <div key={group[0].label} className="flex shrink-0 items-center gap-0.5">
           {groupIndex > 0 && <span aria-hidden="true" className="mx-1 h-5 w-px bg-line" />}
           {group.map((button) => {
             index += 1;
