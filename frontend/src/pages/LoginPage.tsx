@@ -7,6 +7,7 @@ import { Button } from '../components/ui/Button';
 import { PasswordField } from '../components/ui/PasswordField';
 import { TextField } from '../components/ui/TextField';
 import { useAuth } from '../context/auth';
+import { hasDrafts } from '../lib/drafts';
 import { firstInvalidField, formErrorMessage, serverFieldErrors } from '../lib/form-errors';
 import { validateEmail, validateLogin, validateLoginPassword } from '../lib/validation';
 import type { FieldErrors, LoginField } from '../lib/validation';
@@ -78,6 +79,7 @@ export function LoginPage() {
         {endReason === 'expired' && (
           <Alert tone="info" title="Your session has expired">
             Please log in again. We’ll take you back to where you were.
+            {hasDrafts() && ' Your unsaved note is kept in this tab and will be restored.'}
           </Alert>
         )}
         {endReason === 'logged-out' && <Alert tone="success">You have been logged out.</Alert>}

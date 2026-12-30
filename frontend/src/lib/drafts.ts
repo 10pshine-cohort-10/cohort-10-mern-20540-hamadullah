@@ -49,7 +49,24 @@ function isDraft(value: unknown): value is Draft {
   );
 }
 
+/**
+ * Set on logout. An editor that closes because of the logout tries to keep its text;
+ * while paused, that write is ignored, so no draft survives a logout.
+ */
+let paused = false;
+
+export function pauseDraftSaving(): void {
+  paused = true;
+}
+
+export function resumeDraftSaving(): void {
+  paused = false;
+}
+
 export function saveDraft(userId: number, note: DraftNoteKey, draft: Omit<Draft, 'savedAt'>): void {
+  if (paused) {
+    return;
+  }
   try {
     const value: Draft = { ...draft, savedAt: new Date().toISOString() };
     sessionStorage.setItem(keyFor(userId, note), JSON.stringify(value));
