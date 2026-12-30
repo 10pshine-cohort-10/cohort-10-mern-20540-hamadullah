@@ -14,6 +14,8 @@ export interface RecordedRequest {
   method: string;
   url: string;
   body: unknown;
+  /** Query string values (axios `params`), e.g. { page: '2' }. */
+  params: Record<string, string>;
 }
 
 type ReplyOrFailure = FakeReply | 'network-error';
@@ -41,7 +43,13 @@ export function installFakeApi(initialRoutes: FakeRoutes = {}): FakeApi {
     const method = (config.method ?? 'get').toUpperCase();
     const url = config.url ?? '';
     const body: unknown = typeof config.data === 'string' ? JSON.parse(config.data) : config.data;
-    const request = { method, url, body };
+    const params = Object.fromEntries(
+      Object.entries((config.params ?? {}) as Record<string, unknown>).map(([key, value]) => [
+        key,
+        String(value),
+      ]),
+    );
+    const request = { method, url, body, params };
     requests.push(request);
 
     const route = `${method} ${url}`;

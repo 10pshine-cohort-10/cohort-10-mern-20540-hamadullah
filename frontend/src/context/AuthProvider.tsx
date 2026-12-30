@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { authApi } from '../api/auth';
 import type { LoginInput, SignupInput, User } from '../api/auth';
 import { onSessionExpired, toApiError } from '../api/client';
+import { clearDrafts } from '../lib/drafts';
 import { AuthContext } from './auth';
 import type { AuthStatus, SessionEndReason } from './auth';
 
@@ -41,12 +42,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [applyState],
   );
 
+  const startSession = useCallback(
+    (user: User) => {
+      lastCheckRef.current = Date.now();
+      // Unsaved drafts belong to one person: drop any left by a different user in this tab.
+      clearDrafts(user.id);
+      applyState({ status: 'authenticated', user, endReason: null });
+    },
+    [applyState],
+  );
+
   // State changes only when the server answers (inside the promise callbacks).
   const checkSession = useCallback((): Promise<void> => {
     lastCheckRef.current = Date.now();
     return authApi.me().then(
       (user) => {
-        applyState({ status: 'authenticated', user, endReason: null });
+        startSession(user);
       },
       (error: unknown) => {
         const apiError = toApiError(error);
@@ -60,7 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Any other failure while logged in (e.g. offline) keeps the current session.
       },
     );
-  }, [applyState, endSession]);
+  }, [applyState, endSession, startSession]);
 
   // 1. Check the cookie once when the app loads.
   useEffect(() => {
@@ -96,27 +107,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(
     async (input: LoginInput) => {
-      const user = await authApi.login(input);
-      lastCheckRef.current = Date.now();
-      applyState({ status: 'authenticated', user, endReason: null });
+      startSession(await authApi.login(input));
     },
-    [applyState],
+    [startSession],
   );
 
   const signup = useCallback(
     async (input: SignupInput) => {
-      const user = await authApi.signup(input);
-      lastCheckRef.current = Date.now();
-      applyState({ status: 'authenticated', user, endReason: null });
+      startSession(await authApi.signup(input));
     },
-    [applyState],
+    [startSession],
   );
 
   const logout = useCallback(async () => {
     try {
       await authApi.logout();
     } finally {
-      // Forget the user even if the request failed; the cookie expires on its own.
+      // Forget the user (and any unsaved drafts) even if the request failed;
+      // the cookie expires on its own.
+      clearDrafts();
       endSession('logged-out');
     }
   }, [endSession]);
