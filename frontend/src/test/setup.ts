@@ -17,6 +17,9 @@ Object.defineProperty(window, 'matchMedia', {
   }),
 });
 
+// jsdom does not scroll; the dashboard scrolls to the top when the page changes.
+Object.defineProperty(window, 'scrollTo', { writable: true, value: () => undefined });
+
 afterEach(() => {
   window.localStorage.clear();
   window.sessionStorage.clear();

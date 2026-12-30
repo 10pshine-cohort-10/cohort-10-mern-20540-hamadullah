@@ -82,7 +82,7 @@ describe('LoginPage', () => {
     expect(button).toHaveAttribute('aria-busy', 'true');
 
     reply.resolve(userReply());
-    expect(await screen.findByRole('heading', { name: 'Welcome, Ada' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'My notes' })).toBeInTheDocument();
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
     expect(api.requests.find((request) => request.url === '/auth/login')?.body).toEqual({
       email: 'ada@example.com',
@@ -145,7 +145,7 @@ describe('LoginPage', () => {
     const { user } = await openLogin({ 'POST /auth/login': userReply() });
 
     await submitLogin(user);
-    await screen.findByRole('heading', { name: 'Welcome, Ada' });
+    await screen.findByRole('heading', { name: 'My notes' });
 
     // Only the theme choice is remembered; the login token lives in an httpOnly cookie.
     expect(Object.keys(window.localStorage)).toEqual(['notes-theme']);
