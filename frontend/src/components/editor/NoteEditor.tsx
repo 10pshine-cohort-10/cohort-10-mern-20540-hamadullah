@@ -113,7 +113,10 @@ export function NoteEditor({ note, userId }: NoteEditorProps) {
       return undefined;
     }
     const timer = window.setTimeout(() => {
-      saveDraft(userId, draftKey, { title, content: html });
+      // The note may have been saved (or the changes discarded) while this timer waited.
+      if (!finishedRef.current) {
+        saveDraft(userId, draftKey, { title, content: html });
+      }
     }, DRAFT_SAVE_DELAY_MS);
     return () => {
       window.clearTimeout(timer);
@@ -138,6 +141,9 @@ export function NoteEditor({ note, userId }: NoteEditorProps) {
       return undefined;
     }
     const warn = (event: BeforeUnloadEvent) => {
+      if (finishedRef.current) {
+        return;
+      }
       saveDraft(userId, draftKey, {
         title: latestRef.current.title,
         content: latestRef.current.html,
