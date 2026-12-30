@@ -33,11 +33,16 @@ describe('normalizeLinkUrl', () => {
   });
 
   it('answers quickly for a long input that looks almost like an email', () => {
-    // The old email pattern backtracked on this and took over a second.
-    const input = `a@${'.'.repeat(50_000)}/`;
+    /*
+     * The old email pattern backtracked on this: its time grew with the square of the length
+     * and it took about 9 seconds. The current code takes about 150 ms, almost all of it URL
+     * parsing, so the 2 second limit leaves room for a busy machine and still catches the old
+     * pattern.
+     */
+    const input = `a@${'.'.repeat(100_000)}/`;
     const started = performance.now();
     normalizeLinkUrl(input);
-    expect(performance.now() - started).toBeLessThan(250);
+    expect(performance.now() - started).toBeLessThan(2000);
   });
 });
 
