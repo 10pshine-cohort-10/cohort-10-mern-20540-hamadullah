@@ -262,6 +262,25 @@ describe('Note editor', () => {
     expect(content.innerHTML).toBe('<p><strong><em>Hello</em></strong></p>');
   });
 
+  it('keeps the toolbar sticky against the window, not inside a clipping parent', async () => {
+    openEditor('/notes/new');
+    await contentBox();
+
+    const bar = screen.getByTestId('editor-toolbar-bar');
+    expect(bar).toHaveClass('sticky', 'top-16');
+    // An ancestor with overflow hidden/auto/scroll/clip becomes the sticky element's scroll
+    // box: "top-16" is then measured inside the card and the toolbar covers the text.
+    // (jsdom has no layout, so this checks the cause rather than the pixels.)
+    for (let parent = bar.parentElement; parent; parent = parent.parentElement) {
+      const clipping = [...parent.classList].filter((name) =>
+        /^(\w+:)*overflow(-[xy])?-(hidden|auto|scroll|clip)$/.test(name),
+      );
+      expect(clipping).toEqual([]);
+    }
+    // The card keeps its rounded look because the bar rounds its own top corners.
+    expect(bar.className).toMatch(/rounded-t-/);
+  });
+
   it('is one Tab stop, with arrow keys moving between toolbar buttons', async () => {
     const { user } = openEditor('/notes/new');
     await contentBox();

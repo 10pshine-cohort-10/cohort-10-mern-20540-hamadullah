@@ -22,6 +22,19 @@ import { LinkDialog } from './LinkDialog';
 /** How long after the last change the backup copy is written. */
 export const DRAFT_SAVE_DELAY_MS = 500;
 
+/** Height of the sticky page header (h-16 in AppLayout). */
+const PAGE_HEADER_HEIGHT_PX = 64;
+/** Space kept between the sticky bars and the line being typed. */
+const CARET_GAP_PX = 16;
+
+const EDITOR_ATTRIBUTES = {
+  id: 'note-content',
+  role: 'textbox',
+  'aria-multiline': 'true',
+  'aria-label': 'Note content',
+  class: 'note-content min-h-[45vh] px-4 py-4 outline-none sm:px-6',
+};
+
 interface NoteEditorProps {
   /** The saved note, or null when creating a new one. */
   note: Note | null;
@@ -67,6 +80,7 @@ export function NoteEditor({ note, userId }: NoteEditorProps): ReactElement {
   const [titleError, setTitleError] = useState<string | undefined>();
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const titleRef = useRef<HTMLInputElement>(null);
+  const toolbarBarRef = useRef<HTMLDivElement>(null);
 
   const editor = useEditor({
     extensions,
@@ -74,20 +88,42 @@ export function NoteEditor({ note, userId }: NoteEditorProps): ReactElement {
     immediatelyRender: true,
     // The toolbar subscribes to the state it needs; the page itself only re-renders on edits.
     shouldRerenderOnTransaction: false,
-    editorProps: {
-      attributes: {
-        id: 'note-content',
-        role: 'textbox',
-        'aria-multiline': 'true',
-        'aria-label': 'Note content',
-        class: 'note-content min-h-[45vh] px-4 py-4 outline-none sm:px-6',
-      },
-    },
+    editorProps: { attributes: EDITOR_ATTRIBUTES },
     onUpdate: ({ editor: current }) => {
       setHtml(current.getHTML());
       setSaveError(null);
     },
   });
+
+  // When typing moves the cursor, the editor scrolls it into view. Tell it how much of the
+  // top of the window is covered by the sticky header and toolbar, so the line being typed
+  // never ends up underneath them. The toolbar can change height (it wraps on narrow screens).
+  useEffect(() => {
+    const bar = toolbarBarRef.current;
+    if (!bar) {
+      return undefined;
+    }
+    const update = () => {
+      const top = PAGE_HEADER_HEIGHT_PX + bar.offsetHeight + CARET_GAP_PX;
+      const margins = { top, bottom: CARET_GAP_PX, left: 0, right: 0 };
+      editor.setOptions({
+        editorProps: {
+          attributes: EDITOR_ATTRIBUTES,
+          scrollThreshold: margins,
+          scrollMargin: margins,
+        },
+      });
+    };
+    update();
+    if (typeof ResizeObserver === 'undefined') {
+      return undefined;
+    }
+    const observer = new ResizeObserver(update);
+    observer.observe(bar);
+    return () => {
+      observer.disconnect();
+    };
+  }, [editor]);
 
   // "Saved" is compared with the text as the editor formats it, so opening a note is not a change.
   const [baseline, setBaseline] = useState(() => ({
@@ -362,8 +398,15 @@ export function NoteEditor({ note, userId }: NoteEditorProps): ReactElement {
           </p>
         )}
 
-        <div className="mt-5 overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface shadow-[var(--shadow-card)] transition-colors focus-within:border-accent">
-          <div className="sticky top-16 z-10 border-b border-line bg-surface/95 p-2 backdrop-blur">
+        {/* No overflow-hidden on this card: it would make the card the toolbar's scroll box,
+            so "sticky top-16" would push the toolbar 64px down inside the card and over the
+            text. The toolbar rounds its own top corners instead. */}
+        <div className="mt-5 rounded-[var(--radius-card)] border border-line bg-surface shadow-[var(--shadow-card)] transition-colors focus-within:border-accent">
+          <div
+            ref={toolbarBarRef}
+            data-testid="editor-toolbar-bar"
+            className="sticky top-16 z-10 rounded-t-[calc(var(--radius-card)-1px)] border-b border-line bg-surface/95 p-2 backdrop-blur"
+          >
             <EditorToolbar
               editor={editor}
               onLinkClick={() => {
