@@ -46,6 +46,8 @@ export default defineConfig(
     files: ['**/*.js', '**/*.cjs'],
     extends: [tseslint.configs.disableTypeChecked],
     languageOptions: { globals: globals.node },
+    // CommonJS config files load modules with require().
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
   prettier,
 );

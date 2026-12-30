@@ -1,8 +1,10 @@
 import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
-import { MemoryRouter, useLocation } from 'react-router';
-import { App } from '../App';
+import { createMemoryRouter, Outlet, useLocation } from 'react-router';
+import type { RouteObject } from 'react-router';
+import { RouterProvider } from 'react-router/dom';
+import { appRoutes } from '../App';
 import { AuthProvider } from '../context/AuthProvider';
 import { ThemeProvider } from '../context/ThemeProvider';
 import { installFakeApi } from './fake-api';
@@ -19,23 +21,44 @@ interface RenderOptions {
   /** The URL the app starts on. */
   route?: string;
   api?: FakeRoutes;
-  /** Render these routes instead of the real <App /> (for testing guards in isolation). */
+  /** Render these <Routes> instead of the real app routes (for testing guards in isolation). */
   children?: ReactNode;
 }
 
-/** Renders the app with every provider, a fake API and a user-event instance. */
+/** Renders the app with every provider, a fake API, a memory router and user-event. */
 export function renderApp({ route = '/', api = {}, children }: RenderOptions = {}) {
   const fakeApi = installFakeApi(api);
   const user = userEvent.setup();
+  const routes: RouteObject[] = children
+    ? [
+        {
+          path: '*',
+          element: (
+            <>
+              {children}
+              <LocationProbe />
+            </>
+          ),
+        },
+      ]
+    : [
+        {
+          element: (
+            <>
+              <Outlet />
+              <LocationProbe />
+            </>
+          ),
+          children: appRoutes,
+        },
+      ];
+  const router = createMemoryRouter(routes, { initialEntries: [route] });
   const view = render(
-    <MemoryRouter initialEntries={[route]}>
-      <ThemeProvider>
-        <AuthProvider>
-          {children ?? <App />}
-          <LocationProbe />
-        </AuthProvider>
-      </ThemeProvider>
-    </MemoryRouter>,
+    <ThemeProvider>
+      <AuthProvider>
+        <RouterProvider router={router} />
+      </AuthProvider>
+    </ThemeProvider>,
   );
-  return { ...view, api: fakeApi, user };
+  return { ...view, api: fakeApi, user, router };
 }
