@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { authApi } from '../api/auth';
 import type { LoginInput, SignupInput, User } from '../api/auth';
 import { onSessionExpired, toApiError } from '../api/client';
-import { clearDrafts } from '../lib/drafts';
+import { clearDrafts, pauseDraftSaving, resumeDraftSaving } from '../lib/drafts';
 import { AuthContext } from './auth';
 import type { AuthStatus, SessionEndReason } from './auth';
 
@@ -47,6 +47,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       lastCheckRef.current = Date.now();
       // Unsaved drafts belong to one person: drop any left by a different user in this tab.
       clearDrafts(user.id);
+      resumeDraftSaving();
       applyState({ status: 'authenticated', user, endReason: null });
     },
     [applyState],
@@ -120,6 +121,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const logout = useCallback(async () => {
+    // From now on, an editor that closes does not write its text back to storage.
+    pauseDraftSaving();
     try {
       await authApi.logout();
     } finally {
