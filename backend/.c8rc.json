@@ -1,14 +1,14 @@
 {
   "all": true,
-  "src": ["src"],
-  "include": ["src/**/*.ts"],
+  "src": ["coverage-build/src"],
+  "include": ["coverage-build/src/**/*.js"],
   "exclude": [
-    "src/**/*.d.ts",
-    "src/**/*.types.ts",
-    "src/server.ts",
-    "src/db/migrate.ts",
-    "src/db/create-database.ts"
+    "coverage-build/src/**/*.types.js",
+    "coverage-build/src/server.js",
+    "coverage-build/src/db/migrate.js",
+    "coverage-build/src/db/create-database.js"
   ],
+  "exclude-after-remap": false,
   "reporter": ["text", "lcov"],
   "reports-dir": "coverage"
 }
