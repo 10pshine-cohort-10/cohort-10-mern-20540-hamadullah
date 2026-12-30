@@ -74,6 +74,7 @@ describe('database migrations', () => {
       'is_pinned',
       'created_at',
       'updated_at',
+      'content_text',
     ]);
     expect(columns.find((column) => column.COLUMN_NAME === 'content')?.DATA_TYPE).to.equal(
       'mediumtext',
@@ -119,7 +120,12 @@ describe('database migrations', () => {
 
   it('defaults is_pinned to false and deletes notes when their user is deleted', async () => {
     const user = await User.create({ name: 'Ada', email: 'ada@example.com', passwordHash: 'h' });
-    const note = await Note.create({ userId: user.id, title: 'First', content: '<p>Hi</p>' });
+    const note = await Note.create({
+      userId: user.id,
+      title: 'First',
+      content: '<p>Hi</p>',
+      contentText: 'Hi',
+    });
     expect(note.isPinned).to.equal(false);
 
     // Delete with raw SQL so we test the database's CASCADE rule, not Sequelize's.
@@ -134,7 +140,34 @@ describe('database migrations', () => {
     expect(executed.map((migration) => migration.name)).to.deep.equal([
       '20261230000001-create-users',
       '20261230000002-create-notes',
+      '20261230000003-add-notes-content-text',
     ]);
+  });
+
+  it('fills content_text with the visible text of notes that already existed', async () => {
+    assertSafeToReset();
+    const migrator = createMigrator(sequelize);
+    await migrator.down({ to: '20261230000003-add-notes-content-text' });
+
+    const user = await User.create({ name: 'Ada', email: 'ada@example.com', passwordHash: 'h' });
+    await sequelize.query(
+      'INSERT INTO notes (user_id, title, content, created_at, updated_at) VALUES (:userId, :title, :content, NOW(), NOW())',
+      {
+        replacements: {
+          userId: user.id,
+          title: 'Old note',
+          content: '<h1>Plan</h1><p>Buy <strong>milk</strong> &amp; eggs</p>',
+        },
+      },
+    );
+
+    await migrator.up();
+
+    const notes = await sequelize.query<{ content_text: string }>(
+      'SELECT content_text FROM notes WHERE user_id = :userId',
+      { type: QueryTypes.SELECT, replacements: { userId: user.id } },
+    );
+    expect(notes.map((note) => note.content_text)).to.deep.equal(['Plan Buy milk & eggs']);
   });
 
   it('can undo every migration and apply them again', async () => {
