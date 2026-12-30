@@ -4,18 +4,35 @@ A full-stack notes app with accounts, rich-text notes, search, pinning and light
 Built for the 10Pearls Shine internship, Cohort 10 (MERN track): a React frontend and a
 Node/Express API on MySQL, both written in strict TypeScript.
 
-<!-- SCREENSHOTS: add images to docs/screenshots/ and link them here, for example:
-![Dashboard (light)](docs/screenshots/dashboard-light.png)
-![Editor (dark)](docs/screenshots/editor-dark.png)
-![Login](docs/screenshots/login.png)
--->
+## Screenshots
 
-> **Screenshots:** _to be added here._
+**Dashboard, light theme.** A new account sees the empty state, with search, the All/Pinned
+filter and sorting ready to use.
+
+![Notes dashboard in the light theme: the "My notes" heading, a search box, All and Pinned filter buttons, a "Last edited" sort menu, a "New note" button, and an empty state saying "No notes yet" with a "Create your first note" button.](docs/screenshots/dashboard-light.png)
+
+**Dashboard, dark theme.** The same page with the dark theme switched on from the header.
+
+![Notes dashboard in the dark theme, with the same heading, search, filter, sort and "No notes yet" empty state on a dark background.](docs/screenshots/dashboard-dark.png)
+
+**Editor.** The toolbar shows which styles are on (here bold and a bulleted list), and the
+status line warns about unsaved changes.
+
+![Note editor showing the title "First Note", Cancel and Save buttons, the "Unsaved changes" status, and a formatting toolbar with Bold and Bulleted list highlighted above a bulleted list in bold text.](docs/screenshots/editor.png)
+
+**Login.** Logging out leads here with a confirmation message.
+
+![Login page with a ruled-paper panel on the left saying "A quiet place for the thoughts you want to keep." and, on the right, a "Welcome back" form with a "You have been logged out." message, email and password fields and a "Log in" button.](docs/screenshots/login.png)
+
+**Profile.** Name, email, join date, total notes and a logout button.
+
+![Profile page showing the user's initial, name and email, then rows for Name, Email, Joined (30 December 2026) and Total notes (1 note), and a "Log out" button.](docs/screenshots/profile.png)
 
 ---
 
 ## Contents
 
+- [Screenshots](#screenshots)
 - [Features](#features)
 - [Tech stack](#tech-stack)
 - [Folder structure](#folder-structure)
