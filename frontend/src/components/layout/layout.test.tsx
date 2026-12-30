@@ -74,13 +74,21 @@ describe('user menu', () => {
     button.focus();
 
     await user.keyboard('{ArrowDown}');
+    const profile = screen.getByRole('menuitem', { name: 'Profile' });
     const logOut = screen.getByRole('menuitem', { name: 'Log out' });
-    expect(logOut).toHaveFocus();
+    expect(profile).toHaveFocus();
 
-    // With one item, every movement key keeps focus inside the menu.
-    for (const key of ['{ArrowDown}', '{ArrowUp}', '{End}', '{Home}']) {
+    // Arrow keys move and wrap around; Home and End jump to the first and last item.
+    const moves: [string, HTMLElement][] = [
+      ['{ArrowDown}', logOut],
+      ['{ArrowDown}', profile],
+      ['{ArrowUp}', logOut],
+      ['{Home}', profile],
+      ['{End}', logOut],
+    ];
+    for (const [key, expected] of moves) {
       await user.keyboard(key);
-      expect(logOut).toHaveFocus();
+      expect(expected).toHaveFocus();
     }
 
     await user.keyboard('{Escape}');
