@@ -14,6 +14,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
+    "lint:report": "eslint . --format json --output-file reports/eslint.json",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:create": "tsx src/db/create-database.ts",
