@@ -7,6 +7,7 @@ import { RouterProvider } from 'react-router/dom';
 import { appRoutes } from '../App';
 import { AuthProvider } from '../context/AuthProvider';
 import { ThemeProvider } from '../context/ThemeProvider';
+import { ToastProvider } from '../context/ToastProvider';
 import { installFakeApi } from './fake-api';
 import type { FakeRoutes } from './fake-api';
 
@@ -56,7 +57,9 @@ export function renderApp({ route = '/', api = {}, children }: RenderOptions = {
   const view = render(
     <ThemeProvider>
       <AuthProvider>
-        <RouterProvider router={router} />
+        <ToastProvider>
+          <RouterProvider router={router} />
+        </ToastProvider>
       </AuthProvider>
     </ThemeProvider>,
   );
