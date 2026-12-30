@@ -8,6 +8,8 @@ build/
 
 # Test coverage and SonarQube scanner output
 coverage/
+coverage-build/
+reports/
 .nyc_output/
 .scannerwork/
 
