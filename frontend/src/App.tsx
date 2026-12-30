@@ -3,6 +3,7 @@ import { AppLayout } from './components/layout/AppLayout';
 import { AuthLayout } from './components/layout/AuthLayout';
 import { DashboardPage } from './pages/DashboardPage';
 import { LoginPage } from './pages/LoginPage';
+import { NoteEditorRoute } from './pages/NoteEditorRoute';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { SignupPage } from './pages/SignupPage';
 import { ProtectedRoute } from './routes/ProtectedRoute';
@@ -25,6 +26,8 @@ export const appRoutes = createRoutesFromElements(
     <Route element={<ProtectedRoute />}>
       <Route element={<AppLayout />}>
         <Route path="/" element={<DashboardPage />} />
+        <Route path="/notes/new" element={<NoteEditorRoute />} />
+        <Route path="/notes/:id" element={<NoteEditorRoute />} />
       </Route>
     </Route>
 
