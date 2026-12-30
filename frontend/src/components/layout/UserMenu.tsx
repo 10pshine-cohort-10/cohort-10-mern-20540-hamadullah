@@ -1,0 +1,167 @@
+import { ChevronDown, LogOut } from 'lucide-react';
+import { useEffect, useId, useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
+import { useAuth } from '../../context/auth';
+import { initials } from '../../lib/initials';
+import { Spinner } from '../ui/Spinner';
+
+/**
+ * The account menu in the header. Keyboard: Enter, Space or ↓ opens it,
+ * ↑/↓/Home/End move between items, Escape closes it and returns focus to the button.
+ */
+export function UserMenu() {
+  const { user, logout } = useAuth();
+  const [open, setOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const itemsRef = useRef<HTMLButtonElement[]>([]);
+  const menuId = useId();
+
+  const focusItem = (index: number) => {
+    const items = itemsRef.current;
+    if (items.length === 0) {
+      return;
+    }
+    items[(index + items.length) % items.length]?.focus();
+  };
+
+  const close = (returnFocus: boolean) => {
+    setOpen(false);
+    if (returnFocus) {
+      buttonRef.current?.focus();
+    }
+  };
+
+  useEffect(() => {
+    if (!open) {
+      return undefined;
+    }
+    focusItem(0);
+    const onPointerDown = (event: MouseEvent) => {
+      if (!containerRef.current?.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+    };
+  }, [open]);
+
+  if (!user) {
+    return null;
+  }
+
+  const onButtonKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      setOpen(true);
+    }
+  };
+
+  const onMenuKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const current = itemsRef.current.indexOf(document.activeElement as HTMLButtonElement);
+    switch (event.key) {
+      case 'Escape':
+        event.preventDefault();
+        close(true);
+        break;
+      case 'Tab':
+        close(false);
+        break;
+      case 'ArrowDown':
+        event.preventDefault();
+        focusItem(current + 1);
+        break;
+      case 'ArrowUp':
+        event.preventDefault();
+        focusItem(current - 1);
+        break;
+      case 'Home':
+        event.preventDefault();
+        focusItem(0);
+        break;
+      case 'End':
+        event.preventDefault();
+        focusItem(itemsRef.current.length - 1);
+        break;
+      default:
+        break;
+    }
+  };
+
+  const onLogout = async () => {
+    setLoggingOut(true);
+    try {
+      await logout();
+    } catch {
+      // logout() always signs the user out locally; a failed request needs no message here.
+    }
+  };
+
+  return (
+    <div ref={containerRef} className="relative">
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
+        aria-label={`Account menu for ${user.name}`}
+        onClick={() => {
+          setOpen((current) => !current);
+        }}
+        onKeyDown={onButtonKeyDown}
+        className="flex items-center gap-2 rounded-full py-1 pr-2 pl-1 transition-colors hover:bg-surface-muted"
+      >
+        <span
+          aria-hidden="true"
+          className="flex size-8 items-center justify-center rounded-full bg-accent-soft text-xs font-semibold text-accent"
+        >
+          {initials(user.name)}
+        </span>
+        <span className="hidden max-w-[10rem] truncate text-sm font-medium text-ink sm:block">
+          {user.name}
+        </span>
+        <ChevronDown aria-hidden="true" className="size-4 text-ink-muted" />
+      </button>
+
+      {open && (
+        <div
+          id={menuId}
+          role="menu"
+          aria-label="Account"
+          tabIndex={-1}
+          onKeyDown={onMenuKeyDown}
+          className="absolute right-0 z-40 mt-2 w-64 origin-top-right animate-pop-in rounded-[var(--radius-card)] border border-line bg-surface p-1.5 shadow-[var(--shadow-popover)]"
+        >
+          <div className="px-3 py-2.5">
+            <p className="truncate text-sm font-semibold text-ink">{user.name}</p>
+            <p className="truncate text-sm text-ink-muted">{user.email}</p>
+          </div>
+          <div className="my-1 h-px bg-line" role="separator" />
+          <button
+            ref={(element) => {
+              itemsRef.current = element ? [element] : [];
+            }}
+            type="button"
+            role="menuitem"
+            disabled={loggingOut}
+            onClick={() => {
+              void onLogout();
+            }}
+            className="flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm text-ink transition-colors hover:bg-surface-muted focus-visible:bg-surface-muted disabled:opacity-60"
+          >
+            {loggingOut ? (
+              <Spinner />
+            ) : (
+              <LogOut aria-hidden="true" className="size-4 text-ink-muted" />
+            )}
+            {loggingOut ? 'Logging out…' : 'Log out'}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
