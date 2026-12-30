@@ -2,6 +2,7 @@ import { expect } from 'chai';
 import sinon from 'sinon';
 import { getHealth } from '../../src/controllers/health.controller';
 import { healthService } from '../../src/services/health.service';
+import { AppError } from '../../src/utils/app-error';
 import { createNext, createRequest, createResponse } from '../helpers/http';
 
 describe('health.controller', () => {
@@ -24,17 +25,18 @@ describe('health.controller', () => {
     expect(next.called).to.equal(false);
   });
 
-  it('returns 503 when the database is down', async () => {
+  it('passes a 503 error to next() when the database is down', async () => {
     sinon.stub(healthService, 'isDatabaseUp').resolves(false);
-    const { res, status, json } = createResponse();
+    const { res, status } = createResponse();
+    const next = createNext();
 
-    await getHealth(createRequest(), res, createNext());
+    await getHealth(createRequest(), res, next);
 
-    expect(status.calledOnceWithExactly(503)).to.equal(true);
-    expect(json.firstCall.args[0]).to.deep.equal({
-      success: false,
-      error: { code: 'SERVICE_UNAVAILABLE', message: 'The database is not reachable.' },
-    });
+    const error = next.firstCall.args[0];
+    expect(error).to.be.instanceOf(AppError);
+    expect((error as AppError).statusCode).to.equal(503);
+    expect((error as AppError).code).to.equal('SERVICE_UNAVAILABLE');
+    expect(status.called).to.equal(false);
   });
 
   it('passes unexpected errors to next()', async () => {

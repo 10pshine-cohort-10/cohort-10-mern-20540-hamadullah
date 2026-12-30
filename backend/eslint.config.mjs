@@ -22,11 +22,16 @@ export default defineConfig(
       '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
       eqeqeq: ['error', 'always'],
       'no-console': 'error',
+      // Allow unused parameters/variables that start with _ (e.g. Express's 4-argument error handler).
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_', destructuredArrayIgnorePattern: '^_' },
+      ],
     },
   },
   {
-    // Command-line scripts and the server entry point print to the terminal.
-    files: ['src/server.ts', 'src/db/migrate.ts', 'src/db/create-database.ts'],
+    // Command-line scripts print to the terminal.
+    files: ['src/db/migrate.ts', 'src/db/create-database.ts'],
     rules: { 'no-console': 'off' },
   },
   {
