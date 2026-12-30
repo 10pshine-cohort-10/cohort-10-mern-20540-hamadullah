@@ -11,7 +11,8 @@ import type { FakeRoutes } from './fake-api';
 /** Prints the current URL so tests can check where the router went. */
 function LocationProbe() {
   const location = useLocation();
-  return <output data-testid="location">{`${location.pathname}${location.search}`}</output>;
+  // A plain <div>: an <output> element would count as an extra "status" region.
+  return <div data-testid="location">{`${location.pathname}${location.search}`}</div>;
 }
 
 interface RenderOptions {
