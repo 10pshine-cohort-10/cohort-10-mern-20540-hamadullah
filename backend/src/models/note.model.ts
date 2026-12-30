@@ -8,12 +8,16 @@ import type {
 import { sequelize } from '../config/database';
 import type { User } from './user.model';
 
-/** A note owned by exactly one user. `content` holds sanitized HTML. */
+/**
+ * A note owned by exactly one user.
+ * `content` holds sanitized HTML; `contentText` holds the same note as plain text for search.
+ */
 export class Note extends Model<InferAttributes<Note>, InferCreationAttributes<Note>> {
   declare id: CreationOptional<number>;
   declare userId: ForeignKey<User['id']>;
   declare title: string;
   declare content: string;
+  declare contentText: string;
   declare isPinned: CreationOptional<boolean>;
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
@@ -31,6 +35,10 @@ Note.init(
       allowNull: false,
     },
     content: {
+      type: DataTypes.TEXT('medium'),
+      allowNull: false,
+    },
+    contentText: {
       type: DataTypes.TEXT('medium'),
       allowNull: false,
     },
