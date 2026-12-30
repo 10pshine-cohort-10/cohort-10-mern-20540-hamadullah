@@ -122,6 +122,59 @@ describe('logging', () => {
     ]);
   });
 
+  it('logs note activity by id only, never titles, content or search text', async () => {
+    const capture = createCapturingLogger();
+    const app = createApp({ logger: capture.logger });
+    const cookie = getAuthCookie(
+      await request(app).post('/api/auth/signup').send(validSignup).expect(201),
+    );
+    const secretTitle = 'Title-Kite-7731';
+    const secretContent = 'Content-Lantern-4410';
+    const secretSearch = 'Search-Pebble-9025';
+
+    const created = await request(app)
+      .post('/api/notes')
+      .set('Cookie', cookie)
+      .send({ title: secretTitle, content: `<p>${secretContent}</p>` })
+      .expect(201);
+    const noteId = (created.body as { data: { note: { id: number } } }).data.note.id;
+
+    await request(app)
+      .get('/api/notes')
+      .query({ search: secretSearch, sort: 'title' })
+      .set('Cookie', cookie)
+      .expect(200);
+    await request(app).get(`/api/notes/${noteId}`).set('Cookie', cookie).expect(200);
+    await request(app)
+      .patch(`/api/notes/${noteId}`)
+      .set('Cookie', cookie)
+      .send({ title: `${secretTitle}-v2`, content: `<p>${secretContent}-v2</p>` })
+      .expect(200);
+    // Failing requests must not leak the input either.
+    await request(app)
+      .post('/api/notes')
+      .set('Cookie', cookie)
+      .send({ title: `${secretTitle}${'x'.repeat(300)}`, content: secretContent })
+      .expect(400);
+    await request(app)
+      .get('/api/notes')
+      .query({ search: `${secretSearch}${'y'.repeat(300)}` })
+      .set('Cookie', cookie)
+      .expect(400);
+    await request(app).delete(`/api/notes/${noteId}`).set('Cookie', cookie).expect(200);
+
+    const raw = capture.raw();
+    for (const secret of [secretTitle, secretContent, secretSearch]) {
+      expect(raw, secret).to.not.include(secret);
+    }
+
+    const lines = capture.lines();
+    expect(
+      lines.filter((line) => line.event?.startsWith('note.')).map((line) => line.event),
+    ).to.deep.equal(['note.created', 'note.updated', 'note.deleted']);
+    expect(lines.map((line) => line.msg)).to.include('GET /api/notes 200');
+  });
+
   it('logs client errors at warning level', async () => {
     const capture = createCapturingLogger();
     const app = createApp({ logger: capture.logger });

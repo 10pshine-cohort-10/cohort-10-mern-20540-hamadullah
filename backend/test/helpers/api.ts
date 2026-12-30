@@ -22,3 +22,42 @@ export function errorOf(response: Response): ErrorResponseBody['error'] {
 export function userOf(response: Response): UserJson {
   return (response.body as { success: true; data: { user: UserJson } }).data.user;
 }
+
+/** A note as it arrives in JSON. */
+export interface NoteJson {
+  id: number;
+  title: string;
+  content: string;
+  isPinned: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface NoteSummaryJson {
+  id: number;
+  title: string;
+  excerpt: string;
+  isPinned: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface NotePageJson {
+  notes: NoteSummaryJson[];
+  pagination: {
+    page: number;
+    limit: number;
+    totalItems: number;
+    totalPages: number;
+    hasNextPage: boolean;
+    hasPreviousPage: boolean;
+  };
+}
+
+export function noteOf(response: Response): NoteJson {
+  return (response.body as { data: { note: NoteJson } }).data.note;
+}
+
+export function notePageOf(response: Response): NotePageJson {
+  return (response.body as { data: NotePageJson }).data;
+}
