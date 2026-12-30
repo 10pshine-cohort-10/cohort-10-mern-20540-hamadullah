@@ -24,13 +24,20 @@ interface RenderOptions {
   api?: FakeRoutes;
   /** Render these <Routes> instead of the real app routes (for testing guards in isolation). */
   children?: ReactNode;
+  /** Set when the test uses Jest's fake timers, so typing and clicking move the fake clock. */
+  fakeTimers?: boolean;
 }
 
 /** Renders the app with every provider, a fake API, a memory router and user-event. */
-export function renderApp({ route = '/', api = {}, children }: RenderOptions = {}) {
+export function renderApp({
+  route = '/',
+  api = {},
+  children,
+  fakeTimers = false,
+}: RenderOptions = {}) {
   // The dashboard always asks for notes; tests that do not care get an empty list.
   const fakeApi = installFakeApi({ 'GET /notes': notesPageReply([]), ...api });
-  const user = userEvent.setup();
+  const user = userEvent.setup(fakeTimers ? { advanceTimers: jest.advanceTimersByTime } : {});
   const routes: RouteObject[] = children
     ? [
         {

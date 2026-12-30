@@ -1,5 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { Note } from '../api/notes';
+import { DRAFT_SAVE_DELAY_MS, NoteEditor } from '../components/editor/NoteEditor';
+import { UnsavedChangesProvider } from '../context/UnsavedChangesProvider';
 import { readDraft, saveDraft } from '../lib/drafts';
 import { deferred, errorReply, testUser, userReply } from '../test/fake-api';
 import type { FakeReply, FakeRoutes } from '../test/fake-api';
@@ -473,7 +475,7 @@ describe('Note editor', () => {
     expect(location()).toBe('/');
   });
 
-  it('does not keep any draft after logging out from the editor', async () => {
+  it('asks before logging out deletes unsaved changes, then keeps no draft', async () => {
     const { user } = openEditor('/notes/new', {
       'POST /auth/logout': { status: 200, body: { success: true, data: null } },
     });
@@ -484,10 +486,37 @@ describe('Note editor', () => {
 
     await user.click(screen.getByRole('button', { name: 'Account menu for Ada Lovelace' }));
     await user.click(screen.getByRole('menuitem', { name: 'Log out' }));
+    let dialog = screen.getByRole('alertdialog', { name: 'Log out and lose your changes?' });
+
+    // "Keep editing" changes nothing: still logged in, text and backup still there.
+    await user.click(within(dialog).getByRole('button', { name: 'Keep editing' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Note content' })).toHaveTextContent(
+      'Private thoughts',
+    );
+    expect(readDraft(testUser.id, 'new')).not.toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Account menu for Ada Lovelace' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Log out' }));
+    dialog = screen.getByRole('alertdialog', { name: 'Log out and lose your changes?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Log out' }));
 
     expect(await screen.findByText('You have been logged out.')).toBeInTheDocument();
     expect(readDraft(testUser.id, 'new')).toBeNull();
     expect(window.sessionStorage.length).toBe(0);
+  });
+
+  it('logs out without asking when the editor has no unsaved changes', async () => {
+    const { user } = openEditor('/notes/5', {
+      'GET /notes/5': noteReply(),
+      'POST /auth/logout': { status: 200, body: { success: true, data: null } },
+    });
+    await contentBox();
+
+    await user.click(screen.getByRole('button', { name: 'Account menu for Ada Lovelace' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Log out' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(await screen.findByText('You have been logged out.')).toBeInTheDocument();
   });
 
   it('shows a friendly page for a note that does not exist', async () => {
@@ -520,5 +549,86 @@ describe('Note editor', () => {
     fail = false;
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('textbox', { name: 'Title' })).toHaveValue('Trip plan');
+  });
+
+  describe('the backup timer, with a controlled clock', () => {
+    // The editor is rendered on its own, on a route that also matches "/", so it stays
+    // on screen after Save or Discard navigate away. That gives a backup timer that was
+    // already waiting the chance to fire, which is exactly when the old bug wrote the
+    // draft back.
+    function renderStandaloneEditor(api: FakeRoutes = {}) {
+      return renderApp({
+        route: '/notes/new',
+        api: { 'GET /auth/me': userReply(), ...api },
+        fakeTimers: true,
+        children: (
+          <UnsavedChangesProvider>
+            <NoteEditor note={null} userId={testUser.id} />
+          </UnsavedChangesProvider>
+        ),
+      });
+    }
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it('does not write the draft back when the timer fires after saving', async () => {
+      const { user } = renderStandaloneEditor({ 'POST /notes': noteReply(savedNote, 201) });
+      await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Saved title');
+      // The backup timer is now waiting; nothing is written before it fires.
+      expect(readDraft(testUser.id, 'new')).toBeNull();
+
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      // Let the save request and the navigation finish, moving the clock only a few
+      // milliseconds: far less than the backup delay, so the backup timer cannot fire yet.
+      for (let step = 0; step < 20; step += 1) {
+        await act(async () => {
+          jest.advanceTimersByTime(1);
+          await Promise.resolve();
+        });
+      }
+      expect(screen.getByText('Note created.')).toBeInTheDocument();
+      expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
+      // Still on screen, so its timer can still run.
+      expect(screen.getByRole('textbox', { name: 'Title' })).toBeInTheDocument();
+
+      act(() => {
+        jest.advanceTimersByTime(DRAFT_SAVE_DELAY_MS * 4);
+      });
+      expect(readDraft(testUser.id, 'new')).toBeNull();
+    });
+
+    it('does not write the draft back when the timer fires after discarding', async () => {
+      const { user } = renderStandaloneEditor();
+      await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Throw away');
+
+      await user.click(screen.getByRole('button', { name: 'Cancel' }));
+      await user.click(screen.getByRole('button', { name: 'Discard changes' }));
+      expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
+
+      act(() => {
+        jest.advanceTimersByTime(DRAFT_SAVE_DELAY_MS * 4);
+      });
+      expect(readDraft(testUser.id, 'new')).toBeNull();
+    });
+
+    it('still writes the draft when the timer fires while editing', async () => {
+      const { user } = renderStandaloneEditor();
+      await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Keep me');
+
+      act(() => {
+        jest.advanceTimersByTime(DRAFT_SAVE_DELAY_MS - 1);
+      });
+      expect(readDraft(testUser.id, 'new')).toBeNull();
+      act(() => {
+        jest.advanceTimersByTime(1);
+      });
+      expect(readDraft(testUser.id, 'new')?.title).toBe('Keep me');
+    });
   });
 });
