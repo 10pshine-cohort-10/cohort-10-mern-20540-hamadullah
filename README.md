@@ -9,6 +9,7 @@ Node/Express API on MySQL, both written in strict TypeScript.
 ![Editor (dark)](docs/screenshots/editor-dark.png)
 ![Login](docs/screenshots/login.png)
 -->
+
 > **Screenshots:** _to be added here._
 
 ---
@@ -32,12 +33,14 @@ Node/Express API on MySQL, both written in strict TypeScript.
 ## Features
 
 **Accounts**
+
 - Sign up, log in and log out. The login lives in a secure httpOnly cookie, never in the page's storage.
 - The session is checked when the app opens and when you come back to the tab. When it
   expires, you are sent to the login page and brought back to where you were afterwards.
 - A profile page shows your name, email, join date and total number of notes.
 
 **Notes dashboard**
+
 - Shows only your own notes as a responsive card grid: title, short excerpt, last edited time and pin status. Pinned notes come first.
 - Search (it waits for a short pause in typing), All/Pinned filter, six sort orders and pages of 12.
   All of these live in the address bar, so refresh, bookmarks and the Back button work.
@@ -48,6 +51,7 @@ Node/Express API on MySQL, both written in strict TypeScript.
   goes to the previous page.
 
 **Editor** (TipTap, downloaded only when you first open a note)
+
 - Bold, italic, underline, strikethrough, headings 1–3, bulleted and numbered lists, quote,
   inline code, code block, divider, links, undo and redo. Buttons show which styles are on, and
   every one has a keyboard shortcut (shown in its tooltip).
@@ -61,6 +65,7 @@ Node/Express API on MySQL, both written in strict TypeScript.
 - A friendly page for notes that do not exist.
 
 **Design**
+
 - One "Paper & Ink" design system: color, type and spacing tokens in `frontend/src/index.css`.
 - Light and dark themes (follows the system by default, and your choice is remembered).
 - Toasts, subtle animations that respect "reduce motion", and layouts that work from phone width up.
@@ -69,12 +74,12 @@ Node/Express API on MySQL, both written in strict TypeScript.
 
 ## Tech stack
 
-| Area      | Tools |
-| --------- | ----- |
-| Frontend  | React 19, Vite, TypeScript (strict), React Router (data router), Tailwind CSS 4, TipTap 3, Axios, lucide-react |
-| Backend   | Node.js 22+, Express 5, TypeScript (strict), Sequelize 6 with Umzug migrations, MySQL 8+, Zod, bcrypt, jsonwebtoken, Helmet, CORS, express-rate-limit, sanitize-html, Pino and pino-http |
-| Tests     | Backend: Mocha, Chai, Sinon, Supertest and c8. Frontend: Jest, React Testing Library and user-event |
-| Quality   | ESLint (strict type-checked rules, React Hooks, jsx-a11y), Prettier, SonarQube, CodeRabbit |
+| Area     | Tools                                                                                                                                                                                    |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frontend | React 19, Vite, TypeScript (strict), React Router (data router), Tailwind CSS 4, TipTap 3, Axios, lucide-react                                                                           |
+| Backend  | Node.js 22+, Express 5, TypeScript (strict), Sequelize 6 with Umzug migrations, MySQL 8+, Zod, bcrypt, jsonwebtoken, Helmet, CORS, express-rate-limit, sanitize-html, Pino and pino-http |
+| Tests    | Backend: Mocha, Chai, Sinon, Supertest and c8. Frontend: Jest, React Testing Library and user-event                                                                                      |
+| Quality  | ESLint (strict type-checked rules, React Hooks, jsx-a11y), Prettier, SonarQube, CodeRabbit                                                                                               |
 
 ## Folder structure
 
@@ -119,11 +124,11 @@ talks to the next one.
 
 ### 1. Install the tools
 
-| Tool | Version | Check with |
-| ---- | ------- | ---------- |
-| [Node.js](https://nodejs.org) (LTS, includes npm) | 22.12 or newer | `node -v` |
-| [Git](https://git-scm.com/download/win) | any recent | `git --version` |
-| [MySQL Community Server](https://dev.mysql.com/downloads/installer/) | 8.0 or newer | `mysql --version`, or see the MySQL service in `services.msc` |
+| Tool                                                                 | Version        | Check with                                                    |
+| -------------------------------------------------------------------- | -------------- | ------------------------------------------------------------- |
+| [Node.js](https://nodejs.org) (LTS, includes npm)                    | 22.12 or newer | `node -v`                                                     |
+| [Git](https://git-scm.com/download/win)                              | any recent     | `git --version`                                               |
+| [MySQL Community Server](https://dev.mysql.com/downloads/installer/) | 8.0 or newer   | `mysql --version`, or see the MySQL service in `services.msc` |
 
 While installing MySQL, choose a password for the `root` user (or create your own user) and
 remember it. Make sure the MySQL service is **running**.
@@ -200,23 +205,23 @@ All of them go in `backend/.env` (see `backend/.env.example`). The app checks th
 and stops with a clear message if one is missing or wrong. Values already set in the shell win
 over the file.
 
-| Variable | Required | Default | Meaning |
-| -------- | -------- | ------- | ------- |
-| `NODE_ENV` | no | `development` | `development`, `test` or `production` |
-| `PORT` | no | `4000` | Port of the API |
-| `LOG_LEVEL` | no | `debug` in development, `info` in production, `silent` in tests | Pino log level |
-| `CORS_ORIGIN` | no | `http://localhost:5173` | Browser origins allowed to call the API (comma-separated) |
-| `DB_HOST` | no | `localhost` | MySQL host |
-| `DB_PORT` | no | `3306` | MySQL port |
-| `DB_USER` | **yes** | – | MySQL user |
-| `DB_PASSWORD` | no | empty | MySQL password |
-| `DB_NAME` | no | `notes_app` | Database for `npm run dev` |
-| `DB_NAME_TEST` | no | `notes_app_test` | Database for `npm test`. It **must** end in `_test` |
-| `JWT_SECRET` | **yes** | – | Secret for signing logins, at least 32 characters |
-| `JWT_EXPIRES_IN_MINUTES` | no | `1440` (1 day) | How long a login lasts (minimum 5) |
-| `BCRYPT_SALT_ROUNDS` | no | `12` | Password hashing cost |
-| `LOGIN_RATE_LIMIT_MAX` | no | `10` | Login/signup attempts per IP address per window |
-| `LOGIN_RATE_LIMIT_WINDOW_MINUTES` | no | `15` | Length of that window |
+| Variable                          | Required | Default                                                         | Meaning                                                   |
+| --------------------------------- | -------- | --------------------------------------------------------------- | --------------------------------------------------------- |
+| `NODE_ENV`                        | no       | `development`                                                   | `development`, `test` or `production`                     |
+| `PORT`                            | no       | `4000`                                                          | Port of the API                                           |
+| `LOG_LEVEL`                       | no       | `debug` in development, `info` in production, `silent` in tests | Pino log level                                            |
+| `CORS_ORIGIN`                     | no       | `http://localhost:5173`                                         | Browser origins allowed to call the API (comma-separated) |
+| `DB_HOST`                         | no       | `localhost`                                                     | MySQL host                                                |
+| `DB_PORT`                         | no       | `3306`                                                          | MySQL port                                                |
+| `DB_USER`                         | **yes**  | –                                                               | MySQL user                                                |
+| `DB_PASSWORD`                     | no       | empty                                                           | MySQL password                                            |
+| `DB_NAME`                         | no       | `notes_app`                                                     | Database for `npm run dev`                                |
+| `DB_NAME_TEST`                    | no       | `notes_app_test`                                                | Database for `npm test`. It **must** end in `_test`       |
+| `JWT_SECRET`                      | **yes**  | –                                                               | Secret for signing logins, at least 32 characters         |
+| `JWT_EXPIRES_IN_MINUTES`          | no       | `1440` (1 day)                                                  | How long a login lasts (minimum 5)                        |
+| `BCRYPT_SALT_ROUNDS`              | no       | `12`                                                            | Password hashing cost                                     |
+| `LOGIN_RATE_LIMIT_MAX`            | no       | `10`                                                            | Login/signup attempts per IP address per window           |
+| `LOGIN_RATE_LIMIT_WINDOW_MINUTES` | no       | `15`                                                            | Length of that window                                     |
 
 SonarQube uses one more variable, `SONAR_TOKEN`, which you set only in the PowerShell window
 that runs the scanner (see [docs/sonarqube.md](docs/sonarqube.md)).
@@ -230,18 +235,18 @@ Base URL: `/api`. Every response is JSON in the same shape:
 { "success": false, "error": { "code": "VALIDATION_ERROR", "message": "…", "details": [{ "field": "title", "message": "…" }] } }
 ```
 
-| Method | Path | Login | Body / query | Success | Errors |
-| ------ | ---- | ----- | ------------ | ------- | ------ |
-| GET | `/api/health` | no | – | 200 `{status, database}` | 503 database down |
-| POST | `/api/auth/signup` | no | `{name, email, password}` | 201 `{user}` + cookie | 400, 409 email taken, 429 |
-| POST | `/api/auth/login` | no | `{email, password}` | 200 `{user}` + cookie | 400, 401 (same message for wrong email or password), 429 |
-| POST | `/api/auth/logout` | no | – | 200, cookie cleared | – |
-| GET | `/api/auth/me` | yes | – | 200 `{user}` (with `createdAt`) | 401 |
-| GET | `/api/notes` | yes | `?search=&pinned=true\|false&sort=updatedAt\|createdAt\|title&order=asc\|desc&page=1&limit=12` (limit ≤ 50) | 200 `{notes[], pagination}`, pinned first | 400, 401 |
-| POST | `/api/notes` | yes | `{title, content?}` | 201 `{note}` | 400, 401 |
-| GET | `/api/notes/:id` | yes | – | 200 `{note}` | 400 bad id, 401, 404 |
-| PATCH | `/api/notes/:id` | yes | any of `{title, content, isPinned}` | 200 `{note}` | 400, 401, 404 |
-| DELETE | `/api/notes/:id` | yes | – | 200 `{id}` | 400, 401, 404 |
+| Method | Path               | Login | Body / query                                                                                                | Success                                   | Errors                                                   |
+| ------ | ------------------ | ----- | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------- | -------------------------------------------------------- |
+| GET    | `/api/health`      | no    | –                                                                                                           | 200 `{status, database}`                  | 503 database down                                        |
+| POST   | `/api/auth/signup` | no    | `{name, email, password}`                                                                                   | 201 `{user}` + cookie                     | 400, 409 email taken, 429                                |
+| POST   | `/api/auth/login`  | no    | `{email, password}`                                                                                         | 200 `{user}` + cookie                     | 400, 401 (same message for wrong email or password), 429 |
+| POST   | `/api/auth/logout` | no    | –                                                                                                           | 200, cookie cleared                       | –                                                        |
+| GET    | `/api/auth/me`     | yes   | –                                                                                                           | 200 `{user}` (with `createdAt`)           | 401                                                      |
+| GET    | `/api/notes`       | yes   | `?search=&pinned=true\|false&sort=updatedAt\|createdAt\|title&order=asc\|desc&page=1&limit=12` (limit ≤ 50) | 200 `{notes[], pagination}`, pinned first | 400, 401                                                 |
+| POST   | `/api/notes`       | yes   | `{title, content?}`                                                                                         | 201 `{note}`                              | 400, 401                                                 |
+| GET    | `/api/notes/:id`   | yes   | –                                                                                                           | 200 `{note}`                              | 400 bad id, 401, 404                                     |
+| PATCH  | `/api/notes/:id`   | yes   | any of `{title, content, isPinned}`                                                                         | 200 `{note}`                              | 400, 401, 404                                            |
+| DELETE | `/api/notes/:id`   | yes   | –                                                                                                           | 200 `{id}`                                | 400, 401, 404                                            |
 
 - **Limits**: name ≤ 100 characters, title 1–200, content ≤ 100,000 characters of HTML, search ≤ 200.
 - **List items** contain `id, title, excerpt, isPinned, createdAt, updatedAt`.
@@ -258,46 +263,46 @@ one with `npm run db:migrate:undo`).
 
 **users**
 
-| Column | Type | Notes |
-| ------ | ---- | ----- |
-| `id` | INT UNSIGNED | primary key, auto increment |
-| `name` | VARCHAR(100) | not null |
-| `email` | VARCHAR(255) | not null, **unique** |
-| `password_hash` | VARCHAR(255) | bcrypt hash, never the password |
-| `created_at`, `updated_at` | DATETIME | set automatically |
+| Column                     | Type         | Notes                           |
+| -------------------------- | ------------ | ------------------------------- |
+| `id`                       | INT UNSIGNED | primary key, auto increment     |
+| `name`                     | VARCHAR(100) | not null                        |
+| `email`                    | VARCHAR(255) | not null, **unique**            |
+| `password_hash`            | VARCHAR(255) | bcrypt hash, never the password |
+| `created_at`, `updated_at` | DATETIME     | set automatically               |
 
 **notes**
 
-| Column | Type | Notes |
-| ------ | ---- | ----- |
-| `id` | INT UNSIGNED | primary key, auto increment |
-| `user_id` | INT UNSIGNED | foreign key → `users.id`, **indexed**, `ON DELETE CASCADE` |
-| `title` | VARCHAR(200) | not null |
-| `content` | MEDIUMTEXT | sanitized HTML |
-| `content_text` | MEDIUMTEXT | the note's plain words, used for search, so tag names never match |
-| `is_pinned` | BOOLEAN | default `false` |
-| `created_at`, `updated_at` | DATETIME | set automatically |
+| Column                     | Type         | Notes                                                             |
+| -------------------------- | ------------ | ----------------------------------------------------------------- |
+| `id`                       | INT UNSIGNED | primary key, auto increment                                       |
+| `user_id`                  | INT UNSIGNED | foreign key → `users.id`, **indexed**, `ON DELETE CASCADE`        |
+| `title`                    | VARCHAR(200) | not null                                                          |
+| `content`                  | MEDIUMTEXT   | sanitized HTML                                                    |
+| `content_text`             | MEDIUMTEXT   | the note's plain words, used for search, so tag names never match |
+| `is_pinned`                | BOOLEAN      | default `false`                                                   |
+| `created_at`, `updated_at` | DATETIME     | set automatically                                                 |
 
 ## Tests, coverage and code quality
 
 Run these inside `backend\` or `frontend\` (the backend tests need MySQL running):
 
-| Command | What it does |
-| ------- | ------------ |
-| `npm test` | All tests (backend: unit + integration against `notes_app_test`) |
-| `npm run test:unit` | Backend only: unit tests, no database needed |
+| Command                 | What it does                                                                                                           |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `npm test`              | All tests (backend: unit + integration against `notes_app_test`)                                                       |
+| `npm run test:unit`     | Backend only: unit tests, no database needed                                                                           |
 | `npm run test:coverage` | Tests plus a coverage report in `coverage/` (`lcov.info` for SonarQube, `lcov-report/index.html` to open in a browser) |
-| `npm run typecheck` | TypeScript, strict mode |
-| `npm run lint` | ESLint (`lint:fix` fixes what it can, and `lint:report` writes `reports/eslint.json` for SonarQube) |
-| `npm run format:check` | Prettier (`format` rewrites the files) |
-| `npm run build` | Production build |
+| `npm run typecheck`     | TypeScript, strict mode                                                                                                |
+| `npm run lint`          | ESLint (`lint:fix` fixes what it can, and `lint:report` writes `reports/eslint.json` for SonarQube)                    |
+| `npm run format:check`  | Prettier (`format` rewrites the files)                                                                                 |
+| `npm run build`         | Production build                                                                                                       |
 
 Current results (at the time of writing):
 
-| | Tests | Lines | Branches |
-| --- | --- | --- | --- |
-| Backend | 250 passing | 99.3% | 95.2% |
-| Frontend | 185 passing | 98.4% | 92.7% |
+|          | Tests       | Lines | Branches |
+| -------- | ----------- | ----- | -------- |
+| Backend  | 250 passing | 99.3% | 95.2%    |
+| Frontend | 185 passing | 98.4% | 92.7%    |
 
 The backend coverage is measured on code compiled by TypeScript, so helper code added by the
 test runner is not counted as fake branches (see [docs/sonarqube.md](docs/sonarqube.md)).
@@ -340,7 +345,7 @@ Full steps, the Docker and local-install options, and how to choose the TypeScri
   always comes from the cookie, never from the request body. Someone else's note answers 404.
 - **Validation** with Zod on every body, id and query string. Unknown fields are rejected.
 - **Rich text is sanitized on the server** with an allowlist: only `p, br, h1–h3, strong, em,
-  u, s, code, pre, blockquote, ul, ol, li, a, hr`. Links must be `http`, `https` or `mailto`, and
+u, s, code, pre, blockquote, ul, ol, li, a, hr`. Links must be `http`, `https` or `mailto`, and
   always get `rel="noopener noreferrer nofollow"`. The editor follows the same list.
 - **Helmet** security headers and **CORS** limited to `CORS_ORIGIN`, with credentials.
 - **Errors** go through one error middleware with the same JSON shape every time. Stack traces
@@ -360,7 +365,8 @@ Full steps, the Docker and local-install options, and how to choose the TypeScri
   example a `token_version` column on users that logout increases. That was left out on purpose
   to keep the project simple.
 - **Rate limits are kept in memory**, so they reset when the server restarts and are not shared
-  between several server processes.
+  between several server processes. Behind a reverse proxy in production, Express's
+  `trust proxy` setting would also be needed, or every visitor would share one limit.
 - **Two tabs editing the same note**: the last save wins, with no warning and no live updates.
 - **Drafts are kept per tab.** A backup saved in one tab is not visible in another tab or browser.
 - **Search** uses `LIKE` on the plain-text column. That is fine for personal notes, but it is
