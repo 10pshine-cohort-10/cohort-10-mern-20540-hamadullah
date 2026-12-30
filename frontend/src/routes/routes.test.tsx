@@ -108,13 +108,13 @@ describe('app routes', () => {
 
     expect(screen.getByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
     await user.click(screen.getByRole('link', { name: 'Go to my notes' }));
-    expect(await screen.findByRole('heading', { name: 'Welcome, Ada' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'My notes' })).toBeInTheDocument();
   });
 
   it('opens the dashboard with navigation for a logged-in user', async () => {
     renderApp({ route: '/', api: { 'GET /auth/me': userReply() } });
 
-    expect(await screen.findByRole('heading', { name: 'Welcome, Ada' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'My notes' })).toBeInTheDocument();
     const nav = screen.getByRole('navigation', { name: 'Main' });
     expect(nav).toContainElement(screen.getByRole('link', { name: 'My notes' }));
     expect(screen.getByRole('link', { name: 'My notes' })).toHaveAttribute('aria-current', 'page');

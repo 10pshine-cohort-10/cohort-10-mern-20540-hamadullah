@@ -8,7 +8,7 @@ import { appRoutes } from '../App';
 import { AuthProvider } from '../context/AuthProvider';
 import { ThemeProvider } from '../context/ThemeProvider';
 import { ToastProvider } from '../context/ToastProvider';
-import { installFakeApi } from './fake-api';
+import { installFakeApi, notesPageReply } from './fake-api';
 import type { FakeRoutes } from './fake-api';
 
 /** Prints the current URL so tests can check where the router went. */
@@ -28,7 +28,8 @@ interface RenderOptions {
 
 /** Renders the app with every provider, a fake API, a memory router and user-event. */
 export function renderApp({ route = '/', api = {}, children }: RenderOptions = {}) {
-  const fakeApi = installFakeApi(api);
+  // The dashboard always asks for notes; tests that do not care get an empty list.
+  const fakeApi = installFakeApi({ 'GET /notes': notesPageReply([]), ...api });
   const user = userEvent.setup();
   const routes: RouteObject[] = children
     ? [

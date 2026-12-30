@@ -97,7 +97,7 @@ describe('SignupPage', () => {
     });
     await user.click(screen.getByRole('button', { name: 'Create account' }));
 
-    expect(await screen.findByRole('heading', { name: 'Welcome, Ada' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'My notes' })).toBeInTheDocument();
     expect(api.requests.find((request) => request.url === '/auth/signup')?.body).toEqual({
       name: 'Ada Lovelace',
       email: 'ada@example.com',

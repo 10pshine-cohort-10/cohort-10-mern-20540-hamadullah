@@ -50,7 +50,7 @@ describe('theme toggle', () => {
 describe('user menu', () => {
   async function openDashboard() {
     const view = renderApp({ route: '/', api: { 'GET /auth/me': userReply() } });
-    await screen.findByRole('heading', { name: 'Welcome, Ada' });
+    await screen.findByRole('heading', { name: 'My notes' });
     const button = screen.getByRole('button', { name: 'Account menu for Ada Lovelace' });
     return { ...view, button };
   }
@@ -103,7 +103,7 @@ describe('user menu', () => {
     const { user, button } = await openDashboard();
 
     await user.click(button);
-    await user.click(screen.getByRole('heading', { name: 'Welcome, Ada' }));
+    await user.click(screen.getByRole('heading', { name: 'My notes' }));
 
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });

@@ -2,6 +2,7 @@ import { AxiosError, AxiosHeaders } from 'axios';
 import type { AxiosAdapter, AxiosResponse } from 'axios';
 import { apiClient } from '../api/client';
 import type { User } from '../api/auth';
+import type { NoteSummary } from '../api/notes';
 
 /** What the fake server answers. */
 export interface FakeReply {
@@ -127,4 +128,46 @@ export function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => voi
     resolve = done;
   });
   return { promise, resolve };
+}
+
+/** A note card as GET /notes returns it. */
+export function noteSummary(id: number, overrides: Partial<NoteSummary> = {}): NoteSummary {
+  return {
+    id,
+    title: `Note ${String(id)}`,
+    excerpt: `Text of note ${String(id)}`,
+    isPinned: false,
+    createdAt: '2026-01-02T10:00:00.000Z',
+    updatedAt: '2026-01-02T10:00:00.000Z',
+    ...overrides,
+  };
+}
+
+/** A GET /notes answer. `totalItems` defaults to the notes given (a single page). */
+export function notesPageReply(
+  notes: NoteSummary[],
+  {
+    page = 1,
+    limit = 12,
+    totalItems = notes.length,
+  }: { page?: number; limit?: number; totalItems?: number } = {},
+): FakeReply {
+  const totalPages = Math.ceil(totalItems / limit);
+  return {
+    status: 200,
+    body: {
+      success: true,
+      data: {
+        notes,
+        pagination: {
+          page,
+          limit,
+          totalItems,
+          totalPages,
+          hasNextPage: page < totalPages,
+          hasPreviousPage: page > 1,
+        },
+      },
+    },
+  };
 }
