@@ -1,16 +1,17 @@
 import { createApp } from './app';
 import { sequelize } from './config/database';
 import { config } from './config/env';
+import { logger } from './config/logger';
 
 async function start(): Promise<void> {
   await sequelize.authenticate();
 
   const server = createApp().listen(config.port, () => {
-    console.log(`API listening on http://localhost:${config.port} (${config.nodeEnv})`);
+    logger.info({ port: config.port, env: config.nodeEnv }, 'API listening');
   });
 
   const shutdown = (signal: string): void => {
-    console.log(`${signal} received, shutting down`);
+    logger.info({ signal }, 'Shutting down');
     server.close(() => {
       void sequelize.close().finally(() => process.exit(0));
     });
@@ -24,6 +25,6 @@ async function start(): Promise<void> {
 }
 
 start().catch((error: unknown) => {
-  console.error('Failed to start the server:', error instanceof Error ? error.message : error);
+  logger.fatal({ err: error }, 'Failed to start the server');
   process.exit(1);
 });
