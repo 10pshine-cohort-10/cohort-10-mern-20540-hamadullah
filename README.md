@@ -330,7 +330,8 @@ Each app has a `sonar-project.properties` file with its source, test, exclusion 
 paths. The short version for **SonarQube Cloud** (free for public repositories, no installation):
 
 1. Sign in at <https://sonarcloud.io> with GitHub, create an organization, and create two
-   projects with the keys `hamadullah-notes-app-backend` and `hamadullah-notes-app-frontend`.
+   projects with the keys `hamadsamo7772-sketch_notes-app-backend` and
+   `hamadsamo7772-sketch_notes-app-frontend`.
    In each project, turn **Automatic Analysis** off.
 2. Create a token (**My Account → Security**).
 3. Run `npm run test:coverage` and `npm run lint:report` in both apps.

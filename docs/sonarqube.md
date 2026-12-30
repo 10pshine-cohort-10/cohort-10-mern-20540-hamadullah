@@ -3,10 +3,10 @@
 SonarQube checks the code for bugs, security problems, duplicated code and test coverage.
 This project has **two Sonar projects**, one per app:
 
-| App      | Settings file                       | Project key                     |
-| -------- | ----------------------------------- | ------------------------------- |
-| Backend  | `backend/sonar-project.properties`  | `hamadullah-notes-app-backend`  |
-| Frontend | `frontend/sonar-project.properties` | `hamadullah-notes-app-frontend` |
+| App      | Settings file                       | Project key                               |
+| -------- | ----------------------------------- | ----------------------------------------- |
+| Backend  | `backend/sonar-project.properties`  | `hamadsamo7772-sketch_notes-app-backend`  |
+| Frontend | `frontend/sonar-project.properties` | `hamadsamo7772-sketch_notes-app-frontend` |
 
 Each file says where the code, the tests, the coverage report (`coverage/lcov.info`) and the
 ESLint report (`reports/eslint.json`) are. The scanner reads them automatically when it runs in
@@ -56,10 +56,11 @@ Both folders are gitignored, so they are never committed.
 2. Create an **organization** by importing your GitHub account. Choose the **Free** plan; it is
    free for public repositories. Note the **organization key** (shown in the organization's
    settings), for example `my-github-name`.
-3. Click **+ → Analyze new project → create a project manually** and create two projects with
-   exactly these keys (or change `sonar.projectKey` in the two settings files to match yours):
-   - `hamadullah-notes-app-backend`
-   - `hamadullah-notes-app-frontend`
+3. Click **+ → Analyze new project → create a project manually** and create two projects.
+   SonarQube Cloud puts your organization key in front of each project key, so use these keys
+   (or change `sonar.projectKey` in the two settings files to match what it gives you):
+   - `hamadsamo7772-sketch_notes-app-backend`
+   - `hamadsamo7772-sketch_notes-app-frontend`
      If you import the repository instead, choose the **monorepo** setup and enter the same two keys.
 4. In **each** project: **Administration → Analysis Method → turn off Automatic Analysis**.
    Automatic Analysis cannot read the coverage reports, and SonarQube Cloud refuses a scanner
