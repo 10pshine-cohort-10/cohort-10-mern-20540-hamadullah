@@ -1,10 +1,4 @@
 import '@testing-library/jest-dom';
-import { TextDecoder, TextEncoder } from 'node:util';
-
-// jsdom does not provide these browser APIs, so tests get small stand-ins.
-if (typeof globalThis.TextEncoder === 'undefined') {
-  Object.assign(globalThis, { TextEncoder, TextDecoder });
-}
 
 /** Tests can set this to pretend the operating system prefers dark mode. */
 export const systemPreference = { dark: false };

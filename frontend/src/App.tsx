@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router';
+import { createRoutesFromElements, Route } from 'react-router';
 import { AppLayout } from './components/layout/AppLayout';
 import { AuthLayout } from './components/layout/AuthLayout';
 import { DashboardPage } from './pages/DashboardPage';
@@ -8,23 +8,26 @@ import { SignupPage } from './pages/SignupPage';
 import { ProtectedRoute } from './routes/ProtectedRoute';
 import { PublicOnlyRoute } from './routes/PublicOnlyRoute';
 
-export function App() {
-  return (
-    <Routes>
-      <Route element={<PublicOnlyRoute />}>
-        <Route element={<AuthLayout />}>
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/signup" element={<SignupPage />} />
-        </Route>
+/**
+ * Every page of the app. They are used with a "data router" (createBrowserRouter in
+ * main.tsx, createMemoryRouter in tests), which is what makes useBlocker work, so the
+ * editor can warn about unsaved changes before any navigation.
+ */
+export const appRoutes = createRoutesFromElements(
+  <>
+    <Route element={<PublicOnlyRoute />}>
+      <Route element={<AuthLayout />}>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/signup" element={<SignupPage />} />
       </Route>
+    </Route>
 
-      <Route element={<ProtectedRoute />}>
-        <Route element={<AppLayout />}>
-          <Route path="/" element={<DashboardPage />} />
-        </Route>
+    <Route element={<ProtectedRoute />}>
+      <Route element={<AppLayout />}>
+        <Route path="/" element={<DashboardPage />} />
       </Route>
+    </Route>
 
-      <Route path="*" element={<NotFoundPage />} />
-    </Routes>
-  );
-}
+    <Route path="*" element={<NotFoundPage />} />
+  </>,
+);
