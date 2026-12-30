@@ -9,7 +9,11 @@ export const PASSWORD_MIN_LENGTH = 8;
 /** bcrypt only uses the first 72 bytes of a password. */
 export const PASSWORD_MAX_BYTES = 72;
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/*
+ * name@domain where the domain has a dot with something on both sides. The domain is read as
+ * one character, then up to the first dot, then the rest, so the pattern never backtracks.
+ */
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@][^\s@.]*\.[^\s@]+$/;
 
 export type FieldErrors<Field extends string> = Partial<Record<Field, string>>;
 

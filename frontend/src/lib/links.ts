@@ -2,7 +2,11 @@
 const SAFE_LINK = /^(https?:\/\/|mailto:)/i;
 /** "javascript:", "data:", "ftp:" ... but not "localhost:3000" (a colon followed by a port). */
 const OTHER_SCHEME = /^[a-z][a-z0-9+.-]*:(?!\d)/i;
-const EMAIL = /^[^\s@/]+@[^\s@/]+\.[^\s@/]+$/;
+/*
+ * name@domain where the domain has a dot with something on both sides. The domain is read as
+ * one character, then up to the first dot, then the rest, so the pattern never backtracks.
+ */
+const EMAIL = /^[^\s@/]+@[^\s@/][^\s@/.]*\.[^\s@/]+$/;
 
 function parses(url: string): boolean {
   try {
