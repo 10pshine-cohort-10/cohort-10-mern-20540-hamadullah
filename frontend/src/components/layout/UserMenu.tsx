@@ -3,7 +3,9 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '../../context/auth';
+import { useUnsavedChanges } from '../../context/unsaved-changes';
 import { initials } from '../../lib/initials';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { Spinner } from '../ui/Spinner';
 
 const itemClasses =
@@ -16,7 +18,9 @@ const itemClasses =
 export function UserMenu() {
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
+  const { hasUnsavedChanges } = useUnsavedChanges();
   const [loggingOut, setLoggingOut] = useState(false);
+  const [confirmingLogout, setConfirmingLogout] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const itemsRef = useRef<(HTMLElement | null)[]>([]);
@@ -167,7 +171,13 @@ export function UserMenu() {
             role="menuitem"
             disabled={loggingOut}
             onClick={() => {
-              void onLogout();
+              if (hasUnsavedChanges) {
+                // Logging out deletes unsaved drafts, so ask first.
+                close(false);
+                setConfirmingLogout(true);
+              } else {
+                void onLogout();
+              }
             }}
             className={itemClasses}
           >
@@ -180,6 +190,23 @@ export function UserMenu() {
           </button>
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirmingLogout}
+        title="Log out and lose your changes?"
+        description="Your note has changes that are not saved. Logging out deletes them from this browser."
+        confirmLabel="Log out"
+        busyLabel="Logging out…"
+        cancelLabel="Keep editing"
+        danger
+        busy={loggingOut}
+        onConfirm={() => {
+          void onLogout();
+        }}
+        onCancel={() => {
+          setConfirmingLogout(false);
+        }}
+      />
     </div>
   );
 }
