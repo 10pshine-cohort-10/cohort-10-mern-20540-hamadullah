@@ -21,15 +21,14 @@ export const up: MigrationFn = async ({ context: queryInterface }) => {
       type: DataTypes.STRING(255),
       allowNull: false,
     },
+    // Sequelize sets created_at/updated_at on every insert and update.
     created_at: {
       type: DataTypes.DATE,
       allowNull: false,
-      defaultValue: DataTypes.NOW,
     },
     updated_at: {
       type: DataTypes.DATE,
       allowNull: false,
-      defaultValue: DataTypes.NOW,
     },
   });
 
