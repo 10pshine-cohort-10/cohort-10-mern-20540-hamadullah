@@ -91,12 +91,12 @@ status line warns about unsaved changes.
 
 ## Tech stack
 
-| Area     | Tools                                                                                                                                                                                    |
-| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Frontend | React 19, Vite, TypeScript (strict), React Router (data router), Tailwind CSS 4, TipTap 3, Axios, lucide-react                                                                           |
-| Backend  | Node.js 22+, Express 5, TypeScript (strict), Sequelize 6 with Umzug migrations, MySQL 8+, Zod, bcrypt, jsonwebtoken, Helmet, CORS, express-rate-limit, sanitize-html, Pino and pino-http |
-| Tests    | Backend: Mocha, Chai, Sinon, Supertest and c8. Frontend: Jest, React Testing Library and user-event                                                                                      |
-| Quality  | ESLint (strict type-checked rules, React Hooks, jsx-a11y), Prettier, SonarQube, CodeRabbit                                                                                               |
+| Area     | Tools                                                                                                                                                                                       |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frontend | React 19, Vite, TypeScript (strict), React Router (data router), Tailwind CSS 4, TipTap 3, Axios, lucide-react                                                                              |
+| Backend  | Node.js 22.18+, Express 5, TypeScript (strict), Sequelize 6 with Umzug migrations, MySQL 8+, Zod, bcrypt, jsonwebtoken, Helmet, CORS, express-rate-limit, sanitize-html, Pino and pino-http |
+| Tests    | Backend: Mocha, Chai, Sinon, Supertest and c8. Frontend: Jest, React Testing Library and user-event                                                                                         |
+| Quality  | ESLint (strict type-checked rules, React Hooks, jsx-a11y), Prettier, SonarQube, CodeRabbit                                                                                                  |
 
 ## Folder structure
 
@@ -143,7 +143,7 @@ talks to the next one.
 
 | Tool                                                                 | Version        | Check with                                                    |
 | -------------------------------------------------------------------- | -------------- | ------------------------------------------------------------- |
-| [Node.js](https://nodejs.org) (LTS, includes npm)                    | 22.18 or newer | `node -v`                                                     |
+| [Node.js](https://nodejs.org) (LTS, includes npm)                    | 22.22 or newer | `node -v` (the frontend needs 22.22, the backend 22.18)       |
 | [Git](https://git-scm.com/download/win)                              | any recent     | `git --version`                                               |
 | [MySQL Community Server](https://dev.mysql.com/downloads/installer/) | 8.0 or newer   | `mysql --version`, or see the MySQL service in `services.msc` |
 
