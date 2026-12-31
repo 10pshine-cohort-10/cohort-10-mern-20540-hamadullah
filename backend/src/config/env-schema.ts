@@ -158,9 +158,9 @@ const defaultLogLevel: Record<NodeEnv, LogLevel> = {
 
 /**
  * TLS is on by default for a remote database and off for one on this machine.
- * A remote database can never be used without TLS. A remote IP address needs its own CA file,
- * because a certificate cannot be matched to an IP address, so any certificate from a public
- * authority would otherwise be accepted.
+ * A remote database can never be used without TLS. With TLS on, DB_HOST must be a host name:
+ * mysql2 only checks that the certificate belongs to the host when it has a name, so with an
+ * IP address any certificate signed by a trusted authority would be accepted.
  */
 function resolveDatabaseTls(
   host: string,
@@ -177,9 +177,9 @@ function resolveDatabaseTls(
   if (!enabled && caFile !== undefined) {
     throw new Error('DB_TLS_CA_FILE is set but DB_TLS is "false".');
   }
-  if (enabled && !isLocal && isIP(host) !== 0 && caFile === undefined) {
+  if (enabled && isIP(host) !== 0) {
     throw new Error(
-      `DB_HOST=${host} is an IP address, so DB_TLS_CA_FILE is required to verify the server.`,
+      `DB_HOST=${host} is an IP address. With TLS on, use the server's host name (as written in its certificate) so the certificate can be checked.`,
     );
   }
   return { enabled, caFile: caFile ?? null };

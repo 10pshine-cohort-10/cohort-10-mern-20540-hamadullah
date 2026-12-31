@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import type { SslOptions } from 'mysql2';
 import { Sequelize } from 'sequelize';
 import { config } from './env';
@@ -21,7 +22,8 @@ export function mysqlSecurityOptions(database: DatabaseConfig): MysqlSecurityOpt
   }
   const ssl: SslOptions = { rejectUnauthorized: true, verifyIdentity: true, minVersion: 'TLSv1.2' };
   if (database.tls.caFile !== null) {
-    ssl.ca = readFileSync(database.tls.caFile, 'utf8');
+    // A relative path counts from the backend folder (src/config or dist/config is two levels down).
+    ssl.ca = readFileSync(path.resolve(__dirname, '../..', database.tls.caFile), 'utf8');
   }
   // Over TLS the password is protected by the encrypted connection, so the server's
   // RSA public key is never needed.

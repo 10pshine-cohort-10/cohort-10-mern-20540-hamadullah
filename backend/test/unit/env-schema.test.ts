@@ -150,12 +150,24 @@ describe('env-schema', () => {
       );
     });
 
-    it('needs a CA file to verify a remote database given by IP address', () => {
-      expect(() => parseEnv({ ...required, DB_HOST: '10.0.0.5' })).to.throw(
-        /DB_TLS_CA_FILE is required/,
-      );
-      const withCa = parseEnv({ ...required, DB_HOST: '10.0.0.5', DB_TLS_CA_FILE: 'ca.pem' });
-      expect(withCa.database.tls).to.deep.equal({ enabled: true, caFile: 'ca.pem' });
+    it('refuses an IP address as DB_HOST whenever TLS is on, even with a CA file', () => {
+      const cases = [
+        { DB_HOST: '10.0.0.5' },
+        { DB_HOST: '10.0.0.5', DB_TLS_CA_FILE: 'ca.pem' },
+        { DB_HOST: '2001:db8::5', DB_TLS_CA_FILE: 'ca.pem' },
+        { DB_HOST: '127.0.0.1', DB_TLS: 'true' },
+      ];
+      for (const env of cases) {
+        expect(() => parseEnv({ ...required, ...env }), JSON.stringify(env)).to.throw(
+          /is an IP address\. With TLS on, use the server's host name/,
+        );
+      }
+    });
+
+    it('still allows a local IP address without TLS', () => {
+      const local = parseEnv({ ...required, DB_HOST: '127.0.0.1' });
+
+      expect(local.database.tls).to.deep.equal({ enabled: false, caFile: null });
     });
 
     it('rejects a CA file without TLS, and DB_TLS values other than true or false', () => {
@@ -287,6 +299,30 @@ describe('env-schema', () => {
           ca: 'PEM DATA',
         });
         expect(options.allowPublicKeyRetrieval).to.equal(false);
+      } finally {
+        rmSync(folder, { recursive: true, force: true });
+      }
+    });
+
+    it('reads a relative DB_TLS_CA_FILE from the backend folder, wherever the command runs', () => {
+      const folder = mkdtempSync(path.join(os.tmpdir(), 'notes-ca-'));
+      try {
+        const caFile = path.join(folder, 'ca.pem');
+        writeFileSync(caFile, 'RELATIVE PEM');
+        const backendFolder = path.resolve(__dirname, '../..');
+        const database = parseEnv({
+          ...required,
+          DB_HOST: 'db.example.com',
+          DB_TLS_CA_FILE: path.relative(backendFolder, caFile),
+        }).database;
+
+        const startFolder = process.cwd();
+        process.chdir(os.tmpdir());
+        try {
+          expect(mysqlSecurityOptions(database).ssl?.ca).to.equal('RELATIVE PEM');
+        } finally {
+          process.chdir(startFolder);
+        }
       } finally {
         rmSync(folder, { recursive: true, force: true });
       }
