@@ -28,7 +28,8 @@ export function DashboardPage(): ReactElement {
   const query = useMemo(() => parseDashboardQuery(searchParams), [searchParams]);
   const { page, error, loading, reload } = useNotePage(query);
 
-  const [pinningId, setPinningId] = useState<number | null>(null);
+  /** Notes whose pin request is still running (several can run at once). */
+  const [pinningIds, setPinningIds] = useState<ReadonlySet<number>>(() => new Set());
   const [deleteTarget, setDeleteTarget] = useState<NoteSummary | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -56,7 +57,7 @@ export function DashboardPage(): ReactElement {
   };
 
   const togglePin = async (note: NoteSummary) => {
-    setPinningId(note.id);
+    setPinningIds((current) => new Set(current).add(note.id));
     try {
       await notesApi.update(note.id, { isPinned: !note.isPinned });
       notify(note.isPinned ? 'Note unpinned.' : 'Note pinned to the top.');
@@ -64,7 +65,11 @@ export function DashboardPage(): ReactElement {
       const apiError = toApiError(err);
       notify(apiError.status === 404 ? 'That note no longer exists.' : apiError.message, 'error');
     } finally {
-      setPinningId(null);
+      setPinningIds((current) => {
+        const next = new Set(current);
+        next.delete(note.id);
+        return next;
+      });
       reload();
     }
   };
@@ -74,29 +79,21 @@ export function DashboardPage(): ReactElement {
       return;
     }
     setDeleting(true);
-    let removed = false;
     try {
       await notesApi.remove(deleteTarget.id);
-      removed = true;
       notify('Note deleted.');
     } catch (err) {
       const apiError = toApiError(err);
       // A 404 means it is already gone (deleted in another tab), which is what the user wanted.
-      removed = apiError.status === 404;
-      notify(
-        removed ? 'That note was already deleted.' : apiError.message,
-        removed ? 'info' : 'error',
-      );
+      const gone = apiError.status === 404;
+      notify(gone ? 'That note was already deleted.' : apiError.message, gone ? 'info' : 'error');
     } finally {
       setDeleting(false);
       setDeleteTarget(null);
     }
-    if (removed && page && page.notes.length === 1 && query.page > 1) {
-      // The page is now empty, so show the one before it.
-      changeQuery({ page: query.page - 1 }, true);
-    } else {
-      reload();
-    }
+    // Reload whatever the URL asks for now (it may have changed while deleting). If the
+    // page became empty, the check below moves to the last page that still has notes.
+    reload();
   };
 
   const firstName = user?.name.split(/\s+/)[0] ?? '';
@@ -146,7 +143,7 @@ export function DashboardPage(): ReactElement {
             <li key={note.id}>
               <NoteCard
                 note={note}
-                pinBusy={pinningId === note.id}
+                pinBusy={pinningIds.has(note.id)}
                 onTogglePin={(target) => void togglePin(target)}
                 onDelete={setDeleteTarget}
               />

@@ -213,28 +213,78 @@ describe('Dashboard', () => {
 
   it('pins a note from its card and reloads without flashing skeletons', async () => {
     let pinned = false;
+    let heldReload: Promise<FakeReply> | null = null;
     const { api, user } = renderApp({
       api: {
         'GET /auth/me': userReply(),
-        'GET /notes': () => notesPageReply([noteSummary(1, { isPinned: pinned })]),
+        'GET /notes': () => heldReload ?? notesPageReply([noteSummary(1, { isPinned: pinned })]),
         'PATCH /notes/1': ({ body }) => {
           pinned = (body as { isPinned: boolean }).isPinned;
           return { status: 200, body: { success: true, data: { note: {} } } };
         },
       },
     });
+    const pinButton = await screen.findByRole('button', { name: 'Pin “Note 1”' });
 
-    await user.click(await screen.findByRole('button', { name: 'Pin “Note 1”' }));
+    // The reload after pinning is held back, to check what is shown while it runs.
+    const reload = deferred<FakeReply>();
+    heldReload = reload.promise;
+    await user.click(pinButton);
 
     expect(await screen.findByText('Note pinned to the top.')).toBeInTheDocument();
     expect(api.requests.find((request) => request.method === 'PATCH')?.body).toEqual({
       isPinned: true,
     });
-    expect(await screen.findByRole('button', { name: 'Unpin “Note 1”' })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(listRequests(api.requests)).toHaveLength(2);
+    });
+    expect(screen.getByRole('link', { name: 'Note 1' })).toBeInTheDocument();
     expect(screen.queryByText('Loading notes…')).not.toBeInTheDocument();
+
+    heldReload = null;
+    await act(async () => {
+      reload.resolve(notesPageReply([noteSummary(1, { isPinned: true })]));
+      await reload.promise;
+    });
+    expect(await screen.findByRole('button', { name: 'Unpin “Note 1”' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Unpin “Note 1”' }));
     expect(await screen.findByText('Note unpinned.')).toBeInTheDocument();
+  });
+
+  it('keeps each card busy until its own pin request finishes', async () => {
+    const first = deferred<FakeReply>();
+    const second = deferred<FakeReply>();
+    const ok: FakeReply = { status: 200, body: { success: true, data: { note: {} } } };
+    const { user } = renderApp({
+      api: {
+        'GET /auth/me': userReply(),
+        'GET /notes': notesPageReply([noteSummary(1), noteSummary(2)]),
+        'PATCH /notes/1': () => first.promise,
+        'PATCH /notes/2': () => second.promise,
+      },
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Pin “Note 1”' }));
+    await user.click(screen.getByRole('button', { name: 'Pin “Note 2”' }));
+    // Both requests are running, so neither card can send a second one.
+    expect(screen.getByRole('button', { name: 'Pin “Note 1”' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Pin “Note 2”' })).toBeDisabled();
+
+    await act(async () => {
+      first.resolve(ok);
+      await first.promise;
+    });
+    await screen.findByText('Note pinned to the top.');
+    expect(screen.getByRole('button', { name: 'Pin “Note 2”' })).toBeDisabled();
+
+    await act(async () => {
+      second.resolve(ok);
+      await second.promise;
+    });
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Pin “Note 2”' })).toBeEnabled();
+    });
   });
 
   it('shows an error toast when pinning fails', async () => {
@@ -310,6 +360,36 @@ describe('Dashboard', () => {
     });
     expect(await screen.findByRole('link', { name: 'Note 12' })).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Pages' })).not.toBeInTheDocument();
+  });
+
+  it('keeps a search started while a delete was running', async () => {
+    const removal = deferred<FakeReply>();
+    const { router, user } = renderApp({
+      route: '/?q=old&page=2',
+      api: {
+        'GET /auth/me': userReply(),
+        'GET /notes': ({ params }) =>
+          params.search === 'new'
+            ? notesPageReply([noteSummary(1, { title: 'New result' })])
+            : notesPageReply([noteSummary(13)], { page: 2, totalItems: 13 }),
+        'DELETE /notes/13': () => removal.promise,
+      },
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Delete “Note 13”' }));
+    await user.click(screen.getByRole('button', { name: 'Delete note' }));
+    // While the delete runs, the user goes to another search (e.g. with Back or Forward).
+    await act(async () => {
+      await router.navigate('/?q=new');
+    });
+    await act(async () => {
+      removal.resolve({ status: 200, body: { success: true, data: { id: 13 } } });
+      await removal.promise;
+    });
+
+    expect(await screen.findByText('Note deleted.')).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'New result' })).toBeInTheDocument();
+    expect(location()).toBe('/?q=new');
   });
 
   it('treats a note that was already deleted as deleted', async () => {
