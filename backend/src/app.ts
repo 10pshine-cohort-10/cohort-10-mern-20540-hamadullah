@@ -1,6 +1,8 @@
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express from 'express';
+import http from 'node:http';
+import type { Server } from 'node:http';
 import type { Express } from 'express';
 import helmet from 'helmet';
 import type { Logger } from 'pino';
@@ -39,4 +41,49 @@ export function createApp(options: AppOptions = {}): Express {
   app.use(errorHandler);
 
   return app;
+}
+
+/**
+ * Opens the port and resolves once it is really listening. Rejects if it cannot open it,
+ * for example with EADDRINUSE when another program already uses the port.
+ */
+export function listen(app: Express, port: number): Promise<Server> {
+  return new Promise((resolve, reject) => {
+    const server = http.createServer(app);
+    const onError = (error: Error): void => {
+      server.off('listening', onListening);
+      reject(error);
+    };
+    const onListening = (): void => {
+      server.off('error', onError);
+      resolve(server);
+    };
+    server.once('error', onError);
+    server.once('listening', onListening);
+    server.listen(port);
+  });
+}
+
+/**
+ * Stops accepting connections and lets open requests finish. Connections still open after
+ * `timeoutMs` are cut so shutdown always ends. Resolves true if it had to cut any.
+ */
+export function closeServer(server: Server, timeoutMs: number): Promise<boolean> {
+  return new Promise((resolve, reject) => {
+    let forced = false;
+    const deadline = setTimeout(() => {
+      forced = true;
+      server.closeAllConnections();
+    }, timeoutMs);
+    server.close((error) => {
+      clearTimeout(deadline);
+      if (error) {
+        reject(error);
+      } else {
+        resolve(forced);
+      }
+    });
+    // Keep-alive connections with no request in progress would otherwise wait for the deadline.
+    server.closeIdleConnections();
+  });
 }

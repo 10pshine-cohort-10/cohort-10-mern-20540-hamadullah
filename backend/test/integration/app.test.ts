@@ -1,7 +1,76 @@
 import { expect } from 'chai';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
+import net from 'node:net';
 import request from 'supertest';
-import { createApp } from '../../src/app';
+import { closeServer, createApp, listen } from '../../src/app';
 import { errorOf } from '../helpers/api';
+
+function portOf(server: net.Server): number {
+  return (server.address() as AddressInfo).port;
+}
+
+/** Occupies a free port the way another program would. */
+function occupyPort(): Promise<net.Server> {
+  return new Promise((resolve) => {
+    const blocker = net.createServer();
+    blocker.listen(0, () => {
+      resolve(blocker);
+    });
+  });
+}
+
+describe('listen and closeServer', () => {
+  it('resolves only once the port is open and serving', async () => {
+    const server = await listen(createApp(), 0);
+    try {
+      expect(server.listening).to.equal(true);
+      const response = await fetch(`http://localhost:${portOf(server)}/api/health`);
+      expect(response.status).to.equal(200);
+    } finally {
+      await closeServer(server, 1000);
+    }
+  });
+
+  it('rejects with EADDRINUSE when the port is already in use', async () => {
+    const blocker = await occupyPort();
+    try {
+      const error: unknown = await listen(createApp(), portOf(blocker)).then(
+        () => expect.fail('listen should have failed'),
+        (reason: unknown) => reason,
+      );
+      expect((error as NodeJS.ErrnoException).code).to.equal('EADDRINUSE');
+    } finally {
+      blocker.close();
+    }
+  });
+
+  it('closes at once when no request is open', async () => {
+    const server = await listen(createApp(), 0);
+    const started = Date.now();
+
+    expect(await closeServer(server, 5000)).to.equal(false);
+    expect(Date.now() - started).to.be.below(1000);
+    expect(server.listening).to.equal(false);
+  });
+
+  it('cuts a request that is still open when the deadline passes', async () => {
+    // A request that never gets an answer.
+    const server = http.createServer(() => undefined);
+    await new Promise<void>((resolve) => server.listen(0, resolve));
+    const hanging = new Promise<string>((resolve) => {
+      http
+        .get(`http://localhost:${portOf(server)}/`)
+        .on('error', (error: NodeJS.ErrnoException) => {
+          resolve(error.code ?? error.message);
+        });
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(await closeServer(server, 100)).to.equal(true);
+    expect(await hanging).to.equal('ECONNRESET');
+  });
+});
 
 describe('app-wide behaviour', () => {
   it('answers unknown routes with the standard 404 JSON', async () => {
