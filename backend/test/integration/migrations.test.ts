@@ -170,6 +170,52 @@ describe('database migrations', () => {
     expect(notes.map((note) => note.content_text)).to.deep.equal(['Plan Buy milk & eggs']);
   });
 
+  it('finishes the content_text migration when a failed run left the column behind', async () => {
+    assertSafeToReset();
+    const migrator = createMigrator(sequelize);
+    await migrator.down({ to: '20261230000003-add-notes-content-text' });
+
+    // More notes than one batch holds, so the backfill has to loop.
+    const noteCount = 1201;
+    const user = await User.create({ name: 'Ada', email: 'ada@example.com', passwordHash: 'h' });
+    const rows = Array.from({ length: noteCount }, (_, index) => ({
+      user_id: user.id,
+      title: `Note ${index}`,
+      content: `<p>Note <em>number</em> ${index}</p>`,
+      created_at: new Date(),
+      updated_at: new Date(),
+    }));
+    await sequelize.getQueryInterface().bulkInsert('notes', rows);
+
+    // What a run that failed half way leaves behind: the column exists, one note is filled,
+    // and the migration is not recorded as done.
+    await sequelize.query('ALTER TABLE notes ADD COLUMN content_text MEDIUMTEXT NULL');
+    await sequelize.query(
+      "UPDATE notes SET content_text = 'Note number 0' WHERE title = 'Note 0' AND user_id = :userId",
+      { replacements: { userId: user.id } },
+    );
+
+    await migrator.up();
+
+    const notes = await sequelize.query<{ title: string; content: string; content_text: string }>(
+      'SELECT title, content, content_text FROM notes WHERE user_id = :userId ORDER BY id',
+      { type: QueryTypes.SELECT, replacements: { userId: user.id } },
+    );
+    expect(notes).to.have.length(noteCount);
+    notes.forEach((note, index) => {
+      expect(note.content).to.equal(`<p>Note <em>number</em> ${index}</p>`);
+      expect(note.content_text).to.equal(`Note number ${index}`);
+    });
+    const columns = await getColumns('notes');
+    expect(columns.find((column) => column.COLUMN_NAME === 'content_text')?.IS_NULLABLE).to.equal(
+      'NO',
+    );
+    const executed = await migrator.executed();
+    expect(executed.map((migration) => migration.name)).to.include(
+      '20261230000003-add-notes-content-text',
+    );
+  });
+
   it('can undo every migration and apply them again', async () => {
     assertSafeToReset();
     const migrator = createMigrator(sequelize);
