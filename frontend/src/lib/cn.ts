@@ -1,0 +1,4 @@
+/** Joins CSS class names, skipping empty values: cn('a', isOn && 'b') -> "a b". */
+export function cn(...classes: (string | false | null | undefined)[]): string {
+  return classes.filter(Boolean).join(' ');
+}
