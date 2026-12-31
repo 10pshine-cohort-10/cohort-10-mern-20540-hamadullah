@@ -54,6 +54,17 @@ describe('listen and closeServer', () => {
     expect(server.listening).to.equal(false);
   });
 
+  it('rejects when the server is not running', async () => {
+    const server = await listen(createApp(), 0);
+    await closeServer(server, 1000);
+
+    const error: unknown = await closeServer(server, 1000).then(
+      () => expect.fail('closeServer should have failed'),
+      (reason: unknown) => reason,
+    );
+    expect((error as NodeJS.ErrnoException).code).to.equal('ERR_SERVER_NOT_RUNNING');
+  });
+
   it('cuts a request that is still open when the deadline passes', async () => {
     // A request that never gets an answer.
     const server = http.createServer(() => undefined);

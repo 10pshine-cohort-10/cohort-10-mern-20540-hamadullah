@@ -1,4 +1,7 @@
 import { expect } from 'chai';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { mysqlSecurityOptions } from '../../src/config/database';
 import { assertTestDatabaseName, isLoopbackHost, parseEnv } from '../../src/config/env-schema';
 
@@ -266,25 +269,27 @@ describe('env-schema', () => {
     });
 
     it('trusts the CA from DB_TLS_CA_FILE', () => {
-      const database = parseEnv({
-        ...required,
-        DB_HOST: 'db.example.com',
-        DB_TLS_CA_FILE: 'certs/ca.pem',
-      }).database;
-      const readPaths: string[] = [];
-      const options = mysqlSecurityOptions(database, (path) => {
-        readPaths.push(path);
-        return 'PEM DATA';
-      });
+      const folder = mkdtempSync(path.join(os.tmpdir(), 'notes-ca-'));
+      try {
+        const caFile = path.join(folder, 'ca.pem');
+        writeFileSync(caFile, 'PEM DATA');
+        const database = parseEnv({
+          ...required,
+          DB_HOST: 'db.example.com',
+          DB_TLS_CA_FILE: caFile,
+        }).database;
+        const options = mysqlSecurityOptions(database);
 
-      expect(readPaths).to.deep.equal(['certs/ca.pem']);
-      expect(options.ssl).to.deep.equal({
-        rejectUnauthorized: true,
-        verifyIdentity: true,
-        minVersion: 'TLSv1.2',
-        ca: 'PEM DATA',
-      });
-      expect(options.allowPublicKeyRetrieval).to.equal(false);
+        expect(options.ssl).to.deep.equal({
+          rejectUnauthorized: true,
+          verifyIdentity: true,
+          minVersion: 'TLSv1.2',
+          ca: 'PEM DATA',
+        });
+        expect(options.allowPublicKeyRetrieval).to.equal(false);
+      } finally {
+        rmSync(folder, { recursive: true, force: true });
+      }
     });
   });
 });

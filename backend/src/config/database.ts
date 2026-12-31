@@ -15,16 +15,13 @@ export interface MysqlSecurityOptions {
  * (rejectUnauthorized) and be issued for DB_HOST (verifyIdentity). There is no option
  * to skip either check.
  */
-export function mysqlSecurityOptions(
-  database: DatabaseConfig,
-  readFile: (path: string) => string = (path) => readFileSync(path, 'utf8'),
-): MysqlSecurityOptions {
+export function mysqlSecurityOptions(database: DatabaseConfig): MysqlSecurityOptions {
   if (!database.tls.enabled) {
     return { allowPublicKeyRetrieval: database.allowPublicKeyRetrieval };
   }
   const ssl: SslOptions = { rejectUnauthorized: true, verifyIdentity: true, minVersion: 'TLSv1.2' };
   if (database.tls.caFile !== null) {
-    ssl.ca = readFile(database.tls.caFile);
+    ssl.ca = readFileSync(database.tls.caFile, 'utf8');
   }
   // Over TLS the password is protected by the encrypted connection, so the server's
   // RSA public key is never needed.
