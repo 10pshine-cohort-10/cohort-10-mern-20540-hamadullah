@@ -143,7 +143,7 @@ talks to the next one.
 
 | Tool                                                                 | Version        | Check with                                                    |
 | -------------------------------------------------------------------- | -------------- | ------------------------------------------------------------- |
-| [Node.js](https://nodejs.org) (LTS, includes npm)                    | 22.12 or newer | `node -v`                                                     |
+| [Node.js](https://nodejs.org) (LTS, includes npm)                    | 22.18 or newer | `node -v`                                                     |
 | [Git](https://git-scm.com/download/win)                              | any recent     | `git --version`                                               |
 | [MySQL Community Server](https://dev.mysql.com/downloads/installer/) | 8.0 or newer   | `mysql --version`, or see the MySQL service in `services.msc` |
 
