@@ -2,6 +2,9 @@ import { formatDate, formatDateTime, formatRelativeTime } from './time';
 
 const now = new Date('2026-06-15T12:00:00Z').getTime();
 const ago = (milliseconds: number) => new Date(now - milliseconds).toISOString();
+/** A time on the test machine's own clock, so the expected day is right in every time zone. */
+const local = (year: number, monthIndex: number, day: number) =>
+  new Date(year, monthIndex, day, 10, 0).toISOString();
 
 describe('formatRelativeTime', () => {
   it.each([
@@ -16,8 +19,8 @@ describe('formatRelativeTime', () => {
   });
 
   it('shows a short date after a week, adding the year only when it differs', () => {
-    expect(formatRelativeTime('2026-03-12T10:00:00Z', now)).toBe('12 Mar');
-    expect(formatRelativeTime('2025-03-12T10:00:00Z', now)).toBe('12 Mar 2025');
+    expect(formatRelativeTime(local(2026, 2, 12), now)).toBe('12 Mar');
+    expect(formatRelativeTime(local(2025, 2, 12), now)).toBe('12 Mar 2025');
   });
 
   it('treats a time slightly in the future (clock drift) as "just now"', () => {
@@ -27,7 +30,7 @@ describe('formatRelativeTime', () => {
 
 describe('formatDate and formatDateTime', () => {
   it('give a long, unambiguous date', () => {
-    expect(formatDate('2026-03-12T10:00:00Z')).toMatch(/^12 March 2026$/);
-    expect(formatDateTime('2026-03-12T10:00:00Z')).toMatch(/^12 March 2026 at \d{2}:\d{2}$/);
+    expect(formatDate(local(2026, 2, 12))).toBe('12 March 2026');
+    expect(formatDateTime(local(2026, 2, 12))).toBe('12 March 2026 at 10:00');
   });
 });
