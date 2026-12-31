@@ -17,6 +17,9 @@ export function assertTestDatabaseName(name: string): string {
   return name;
 }
 
+/** The longest window Node.js can schedule: 2147483647 ms, in whole minutes. */
+const MAX_TIMER_MINUTES = Math.floor(2_147_483_647 / 60_000);
+
 const loopbackHosts = new Set(['localhost', '127.0.0.1', '::1']);
 
 /** True when the database runs on this machine, so traffic never crosses a network. */
@@ -29,6 +32,21 @@ const databaseName = z.string().regex(/^\w+$/, 'may contain only letters, number
 const logLevels = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
 export type LogLevel = (typeof logLevels)[number];
 
+/** True when the URL is only an origin: no path (other than "/"), query, fragment or login. */
+function isOriginOnly(value: string): boolean {
+  const url = new URL(value);
+  return url.pathname === '/' && !url.search && !url.hash && !url.username && !url.password;
+}
+
+/**
+ * One browser origin. Browsers send `Origin: http://localhost:5173` with no trailing slash and
+ * CORS compares exactly, so "http://localhost:5173/" is stored as "http://localhost:5173".
+ */
+const origin = z
+  .url({ protocol: /^https?$/, error: 'must be a list of http(s) origins' })
+  .refine(isOriginOnly, 'must contain origins only, such as http://localhost:5173 (no path)')
+  .transform((value) => new URL(value).origin);
+
 /** Comma-separated list of allowed browser origins, e.g. "http://localhost:5173". */
 const originList = z
   .string()
@@ -39,11 +57,7 @@ const originList = z
       .map((origin) => origin.trim())
       .filter((origin) => origin.length > 0),
   )
-  .pipe(
-    z
-      .array(z.url({ protocol: /^https?$/, error: 'must be a list of http(s) origins' }))
-      .min(1, 'needs at least one origin'),
-  );
+  .pipe(z.array(origin).min(1, 'needs at least one origin'));
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -71,7 +85,14 @@ const envSchema = z.object({
     .default(60 * 24),
   BCRYPT_SALT_ROUNDS: z.coerce.number().int().min(4).max(15).optional(),
   LOGIN_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(10),
-  LOGIN_RATE_LIMIT_WINDOW_MINUTES: z.coerce.number().int().min(1).default(15),
+  // Node cannot run a timer later than 2^31 - 1 ms (about 24.8 days); express-rate-limit's
+  // cleanup timer would then fire at once and keep resetting the counts.
+  LOGIN_RATE_LIMIT_WINDOW_MINUTES: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(MAX_TIMER_MINUTES)
+    .default(15),
 });
 
 export type NodeEnv = 'development' | 'test' | 'production';
@@ -184,7 +205,8 @@ export function parseEnv(source: NodeJS.ProcessEnv): AppConfig {
 
   if (isTest) {
     assertTestDatabaseName(values.DB_NAME_TEST);
-    if (values.DB_NAME_TEST === values.DB_NAME) {
+    // MySQL on Windows and macOS ignores letter case in database names.
+    if (values.DB_NAME_TEST.toLowerCase() === values.DB_NAME.toLowerCase()) {
       throw new Error('DB_NAME_TEST must be different from DB_NAME.');
     }
   }

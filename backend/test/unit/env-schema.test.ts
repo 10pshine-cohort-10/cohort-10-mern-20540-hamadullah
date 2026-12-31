@@ -174,6 +174,48 @@ describe('env-schema', () => {
       ).to.throw('DB_NAME_TEST must be different from DB_NAME.');
     });
 
+    it('treats database names that differ only in letter case as the same database', () => {
+      expect(() =>
+        parseEnv({
+          ...required,
+          NODE_ENV: 'test',
+          DB_NAME: 'Notes_app_test',
+          DB_NAME_TEST: 'notes_app_test',
+        }),
+      ).to.throw('DB_NAME_TEST must be different from DB_NAME.');
+    });
+
+    it('stores CORS origins the way browsers send them', () => {
+      const config = parseEnv({
+        ...required,
+        CORS_ORIGIN: 'http://localhost:5173/, https://notes.example.com',
+      });
+
+      expect(config.corsOrigins).to.deep.equal([
+        'http://localhost:5173',
+        'https://notes.example.com',
+      ]);
+    });
+
+    it('rejects CORS entries that are more than an origin', () => {
+      for (const value of [
+        'http://localhost:5173/app',
+        'http://localhost:5173/?x=1',
+        'ftp://a.b',
+      ]) {
+        expect(() => parseEnv({ ...required, CORS_ORIGIN: value }), value).to.throw(/CORS_ORIGIN/);
+      }
+    });
+
+    it('caps the login rate-limit window at the longest timer Node.js can run', () => {
+      const longest = parseEnv({ ...required, LOGIN_RATE_LIMIT_WINDOW_MINUTES: '35791' });
+
+      expect(longest.loginRateLimit.windowMs).to.be.at.most(2_147_483_647);
+      expect(() => parseEnv({ ...required, LOGIN_RATE_LIMIT_WINDOW_MINUTES: '35792' })).to.throw(
+        /LOGIN_RATE_LIMIT_WINDOW_MINUTES/,
+      );
+    });
+
     it('reports a missing DB_USER and JWT_SECRET', () => {
       expect(() => parseEnv({})).to.throw(/DB_USER: is required[\s\S]*JWT_SECRET: is required/);
     });
