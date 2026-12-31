@@ -107,6 +107,29 @@ describe('finishesWithin', () => {
 });
 
 describe('app-wide behaviour', () => {
+  it('tells browsers not to store any /api answer, including preflight and body errors', async () => {
+    const app = createApp();
+    const responses = [
+      await request(app)
+        .options('/api/auth/login')
+        .set('Origin', 'http://localhost:5173')
+        .set('Access-Control-Request-Method', 'POST'),
+      await request(app)
+        .post('/api/auth/login')
+        .set('Content-Type', 'application/json')
+        .send('{"email": '),
+      await request(app)
+        .post('/api/auth/login')
+        .send({ email: 'a'.repeat(1024 * 1024 + 1) }),
+      await request(app).get('/api/does-not-exist'),
+    ];
+
+    expect(responses.map((response) => response.status)).to.deep.equal([204, 400, 413, 404]);
+    for (const response of responses) {
+      expect(response.headers['cache-control']).to.equal('no-store');
+    }
+  });
+
   it('answers a corrupt gzip body with a generic 400, not 500', async () => {
     const response = await request(createApp())
       .post('/api/auth/login')

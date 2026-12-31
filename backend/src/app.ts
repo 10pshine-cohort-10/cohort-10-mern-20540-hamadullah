@@ -28,16 +28,17 @@ export function createApp(options: AppOptions = {}): Express {
   app.disable('x-powered-by');
   app.use(createRequestLogger(options.logger ?? defaultLogger));
   app.use(helmet());
-  app.use(cors({ origin: config.corsOrigins, credentials: true }));
-  app.use(express.json({ limit: '1mb' }));
-  app.use(cookieParser());
-
   // API answers hold private notes and account details: browsers and proxies must not keep a
   // copy that someone else could see later, for example with the Back button after logout.
+  // Set before CORS and body parsing, so preflight and body-error answers get it too.
   app.use('/api', (_req, res, next) => {
     res.set('Cache-Control', 'no-store');
     next();
   });
+  app.use(cors({ origin: config.corsOrigins, credentials: true }));
+  app.use(express.json({ limit: '1mb' }));
+  app.use(cookieParser());
+
   app.use(
     '/api',
     createApiRouter({ loginRateLimit: options.loginRateLimit ?? config.loginRateLimit }),
