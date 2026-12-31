@@ -1,6 +1,5 @@
 import { expect } from 'chai';
 import { execFileSync } from 'node:child_process';
-import path from 'node:path';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import net from 'node:net';
@@ -98,13 +97,13 @@ describe('finishesWithin', () => {
   it('still answers false in a process where nothing else is open', () => {
     // A step that hangs without holding a socket or timer: the deadline itself must keep
     // the process alive, or Node would exit quietly with code 0 as if shutdown worked.
-    const appFile = path.resolve(__dirname, '../../src/app.ts').replace(/\\/g, '/');
+    // src/app.ts in a normal run, the compiled src/app.js in the coverage run.
+    const appFile = require.resolve('../../src/app').replace(/\\/g, '/');
     const script = `
       const { finishesWithin } = require(${JSON.stringify(appFile)});
       finishesWithin(new Promise(() => {}), 50).then((done) => console.log('result=' + done));
     `;
     const output = execFileSync(process.execPath, ['--import', 'tsx', '-e', script], {
-      cwd: path.resolve(__dirname, '../..'),
       env: { ...process.env, NODE_ENV: 'test' },
       encoding: 'utf8',
       timeout: 20_000,
