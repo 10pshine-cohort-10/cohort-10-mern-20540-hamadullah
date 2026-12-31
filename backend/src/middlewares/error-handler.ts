@@ -44,6 +44,12 @@ export function toAppError(error: unknown): AppError {
     }
   }
 
+  // The router throws this for a URL such as /api/notes/%zz that cannot be decoded.
+  // Its message repeats the raw URL, so a generic message is sent instead.
+  if (error instanceof URIError && (error as URIError & { status?: unknown }).status === 400) {
+    return new AppError(400, 'BAD_REQUEST', 'The request could not be processed.');
+  }
+
   if (error instanceof UniqueConstraintError) {
     return new AppError(409, 'CONFLICT', 'This record already exists.');
   }

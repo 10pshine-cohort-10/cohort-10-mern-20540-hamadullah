@@ -155,6 +155,18 @@ describe('notes API', () => {
         ]);
       }
     });
+
+    it('returns 400, not 500, for an id with broken percent-encoding', async () => {
+      for (const method of ['get', 'patch', 'delete'] as const) {
+        const response = await request(app)[method]('/api/notes/%zz').set('Cookie', adaCookie);
+
+        expect(response.status, method).to.equal(400);
+        expect(errorOf(response)).to.deep.equal({
+          code: 'BAD_REQUEST',
+          message: 'The request could not be processed.',
+        });
+      }
+    });
   });
 
   describe("another user's note", () => {

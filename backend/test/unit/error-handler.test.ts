@@ -64,6 +64,21 @@ describe('error handling', () => {
       expect(appError.message).to.equal('The request could not be processed.');
     });
 
+    it('turns a URL the router could not decode into a generic 400', () => {
+      const decodeError = Object.assign(new URIError("Failed to decode param '%zz'"), {
+        status: 400,
+      });
+      const appError = toAppError(decodeError);
+
+      expect(appError.statusCode).to.equal(400);
+      expect(appError.code).to.equal('BAD_REQUEST');
+      expect(appError.message).to.equal('The request could not be processed.');
+    });
+
+    it('keeps other URI errors as a 500', () => {
+      expect(toAppError(new URIError('URI malformed')).statusCode).to.equal(500);
+    });
+
     it('turns a unique constraint error into a 409', () => {
       const appError = toAppError(new UniqueConstraintError({ message: 'dup' }));
 
