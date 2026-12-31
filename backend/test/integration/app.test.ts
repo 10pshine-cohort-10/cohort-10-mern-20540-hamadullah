@@ -107,6 +107,20 @@ describe('finishesWithin', () => {
 });
 
 describe('app-wide behaviour', () => {
+  it('answers a corrupt gzip body with a generic 400, not 500', async () => {
+    const response = await request(createApp())
+      .post('/api/auth/login')
+      .set('Content-Type', 'application/json')
+      .set('Content-Encoding', 'gzip')
+      .send(Buffer.from('this is not gzip data'));
+
+    expect(response.status).to.equal(400);
+    expect(response.body).to.deep.equal({
+      success: false,
+      error: { code: 'BAD_REQUEST', message: 'The request could not be processed.' },
+    });
+  });
+
   it('answers unknown routes with the standard 404 JSON', async () => {
     const response = await request(createApp()).get('/api/does-not-exist');
 

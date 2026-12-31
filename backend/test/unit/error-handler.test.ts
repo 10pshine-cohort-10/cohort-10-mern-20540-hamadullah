@@ -75,6 +75,28 @@ describe('error handling', () => {
       expect(appError.message).to.equal('The request could not be processed.');
     });
 
+    it('turns a client error marked safe by http-errors into a generic 4xx', () => {
+      const corruptGzip = Object.assign(new Error('incorrect header check'), {
+        status: 400,
+        expose: true,
+        code: 'Z_DATA_ERROR',
+      });
+      const appError = toAppError(corruptGzip);
+
+      expect(appError.statusCode).to.equal(400);
+      expect(appError.code).to.equal('BAD_REQUEST');
+      expect(appError.message).to.equal('The request could not be processed.');
+    });
+
+    it('does not trust a 4xx status on an error that is not marked safe', () => {
+      const internal = Object.assign(new Error('connect ECONNREFUSED'), { status: 400 });
+
+      expect(toAppError(internal).statusCode).to.equal(500);
+      expect(
+        toAppError(Object.assign(new Error('x'), { status: 503, expose: true })).statusCode,
+      ).to.equal(500);
+    });
+
     it('keeps other URI errors as a 500', () => {
       expect(toAppError(new URIError('URI malformed')).statusCode).to.equal(500);
     });

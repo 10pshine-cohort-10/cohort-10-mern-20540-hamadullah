@@ -3,18 +3,27 @@ import { UniqueConstraintError } from 'sequelize';
 import { ZodError } from 'zod';
 import { AppError } from '../utils/app-error';
 
-/** Errors created by Express's JSON body parser carry a `type` and an HTTP `status`. */
-interface BodyParserError {
-  type: string;
+/**
+ * A client error from Express's body parser. Most carry a `type`, such as
+ * "entity.parse.failed". Some, such as a corrupt gzip body, carry only `status` and
+ * `expose: true`, the mark the http-errors library puts on errors that are safe to report.
+ */
+interface ClientHttpError {
   status: number;
+  type?: unknown;
+  expose?: unknown;
 }
 
-function isBodyParserError(error: unknown): error is BodyParserError {
+function isClientHttpError(error: unknown): error is ClientHttpError {
+  if (typeof error !== 'object' || error === null) {
+    return false;
+  }
+  const { status, type, expose } = error as Partial<ClientHttpError>;
   return (
-    typeof error === 'object' &&
-    error !== null &&
-    typeof (error as Partial<BodyParserError>).type === 'string' &&
-    typeof (error as Partial<BodyParserError>).status === 'number'
+    typeof status === 'number' &&
+    status >= 400 &&
+    status < 500 &&
+    (typeof type === 'string' || expose === true)
   );
 }
 
@@ -32,16 +41,14 @@ export function toAppError(error: unknown): AppError {
     return new AppError(400, 'VALIDATION_ERROR', 'Please fix the highlighted fields.', details);
   }
 
-  if (isBodyParserError(error)) {
+  if (isClientHttpError(error)) {
     if (error.type === 'entity.parse.failed') {
       return new AppError(400, 'INVALID_JSON', 'The request body is not valid JSON.');
     }
     if (error.type === 'entity.too.large') {
       return new AppError(413, 'PAYLOAD_TOO_LARGE', 'The request body is too large.');
     }
-    if (error.status >= 400 && error.status < 500) {
-      return new AppError(error.status, 'BAD_REQUEST', 'The request could not be processed.');
-    }
+    return new AppError(error.status, 'BAD_REQUEST', 'The request could not be processed.');
   }
 
   // The router throws this for a URL such as /api/notes/%zz that cannot be decoded.
