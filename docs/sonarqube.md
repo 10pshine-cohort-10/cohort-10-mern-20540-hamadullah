@@ -109,9 +109,12 @@ The backend tests need a MySQL service in the workflow. This is not set up in th
 
 ## Option B — SonarQube on your PC with Docker
 
-You need Docker Desktop (not installed on this PC), about 2 GB of free RAM and about 1 GB of
-disk space. To keep it off C:, move Docker Desktop's disk image to E: (**Settings → Resources →
-Disk image location**).
+You need Docker Desktop (not installed on this PC). SonarSource lists **at least 4 GB of RAM**
+(8 GB for production) and **30 GB of disk space** for a small installation
+([server host requirements](https://docs.sonarsource.com/sonarqube-community-build/server-installation/server-host-requirements)).
+This PC has much less free space than that, which is why SonarQube Cloud is the main option.
+To keep it off C:, move Docker Desktop's disk image to E: (**Settings → Resources → Disk image
+location**).
 
 ```powershell
 docker run -d --name sonarqube -p 9000:9000 sonarqube:community
@@ -136,6 +139,8 @@ Stop the server with `docker stop sonarqube`, and start it again with `docker st
 ---
 
 ## Option C — SonarQube installed on your PC (no Docker)
+
+The same RAM and disk requirements as Option B apply.
 
 1. Install Java 21 (for example Eclipse Temurin 21) and check it with `java -version`.
 2. Download **SonarQube Community Build** (a zip file) from
