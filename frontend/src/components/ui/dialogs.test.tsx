@@ -131,7 +131,57 @@ describe('ConfirmDialog', () => {
 
     expect(screen.getByRole('button', { name: 'Deleting…' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+    // Escape is sent from the dialog itself; a disabled button cannot hold the focus.
+    screen.getByRole('alertdialog').focus();
     await user.keyboard('{Escape}');
     expect(onCancel).not.toHaveBeenCalled();
+  });
+
+  it('keeps focus in the dialog when the focused button becomes busy', async () => {
+    function BusyHarness() {
+      const [busy, setBusy] = useState(false);
+      return (
+        <>
+          <button type="button">Behind the dialog</button>
+          <ConfirmDialog
+            open
+            busy={busy}
+            title="Delete this note?"
+            description="This cannot be undone."
+            confirmLabel="Delete"
+            busyLabel="Deleting…"
+            onConfirm={() => {
+              setBusy(true);
+            }}
+            onCancel={() => undefined}
+          />
+        </>
+      );
+    }
+    render(<BusyHarness />);
+    const user = userEvent.setup();
+
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Delete' })).toHaveFocus();
+    await user.keyboard('{Enter}');
+
+    const dialog = screen.getByRole('alertdialog');
+    expect(screen.getByRole('button', { name: 'Deleting…' })).toBeDisabled();
+    expect(dialog).toHaveFocus();
+    await user.tab();
+    expect(dialog).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Behind the dialog' })).not.toHaveFocus();
+  });
+});
+
+describe('Dialog on a short screen', () => {
+  it('scrolls inside instead of growing past the window', () => {
+    render(
+      <Dialog open title="Add a link" onClose={() => undefined}>
+        <p>Content</p>
+      </Dialog>,
+    );
+    const panel = screen.getByRole('dialog');
+    expect(panel).toHaveClass('max-h-[calc(100dvh-2rem)]', 'overflow-y-auto');
   });
 });

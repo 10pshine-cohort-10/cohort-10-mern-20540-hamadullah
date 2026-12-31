@@ -60,6 +60,23 @@ export function Dialog({
     };
   }, [open, initialFocusRef]);
 
+  // When the focused button becomes disabled (e.g. "Deleting…"), the browser drops focus to
+  // the page behind the dialog, where Tab is no longer trapped. Keep it on the dialog itself.
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!open || !panel) {
+      return;
+    }
+    const active = document.activeElement;
+    const lostFocus =
+      active === null ||
+      active === document.body ||
+      (panel.contains(active) && active.matches(':disabled'));
+    if (lostFocus) {
+      panel.focus();
+    }
+  });
+
   if (!open) {
     return null;
   }
@@ -109,7 +126,8 @@ export function Dialog({
         tabIndex={-1}
         onKeyDown={onKeyDown}
         className={cn(
-          'relative w-full max-w-md animate-pop-in rounded-[var(--radius-card)] border border-line bg-surface p-6 shadow-[var(--shadow-popover)] outline-none',
+          // On a short screen (or zoomed in) the dialog scrolls inside instead of being cut off.
+          'relative max-h-[calc(100dvh-2rem)] w-full max-w-md animate-pop-in overflow-y-auto rounded-[var(--radius-card)] border border-line bg-surface p-6 shadow-[var(--shadow-popover)] outline-none',
           className,
         )}
       >
