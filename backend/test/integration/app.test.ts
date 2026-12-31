@@ -3,7 +3,7 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import net from 'node:net';
 import request from 'supertest';
-import { closeServer, createApp, listen } from '../../src/app';
+import { closeServer, createApp, finishesWithin, listen } from '../../src/app';
 import { errorOf } from '../helpers/api';
 
 function portOf(server: net.Server): number {
@@ -28,7 +28,7 @@ describe('listen and closeServer', () => {
       const response = await fetch(`http://localhost:${portOf(server)}/api/health`);
       expect(response.status).to.equal(200);
     } finally {
-      await closeServer(server, 1000);
+      await closeServer(server);
     }
   });
 
@@ -49,37 +49,60 @@ describe('listen and closeServer', () => {
     const server = await listen(createApp(), 0);
     const started = Date.now();
 
-    expect(await closeServer(server, 5000)).to.equal(false);
+    await closeServer(server);
     expect(Date.now() - started).to.be.below(1000);
     expect(server.listening).to.equal(false);
   });
 
   it('rejects when the server is not running', async () => {
     const server = await listen(createApp(), 0);
-    await closeServer(server, 1000);
+    await closeServer(server);
 
-    const error: unknown = await closeServer(server, 1000).then(
+    const error: unknown = await closeServer(server).then(
       () => expect.fail('closeServer should have failed'),
       (reason: unknown) => reason,
     );
     expect((error as NodeJS.ErrnoException).code).to.equal('ERR_SERVER_NOT_RUNNING');
   });
 
-  it('cuts a request that is still open when the deadline passes', async () => {
-    // A request that never gets an answer.
+  it('reports a shutdown that cannot finish because a request never ends', async () => {
+    // A request that never gets an answer keeps closeServer waiting.
     const server = http.createServer(() => undefined);
     await new Promise<void>((resolve) => server.listen(0, resolve));
-    const hanging = new Promise<string>((resolve) => {
-      http
-        .get(`http://localhost:${portOf(server)}/`)
-        .on('error', (error: NodeJS.ErrnoException) => {
-          resolve(error.code ?? error.message);
-        });
-    });
+    http.get(`http://localhost:${portOf(server)}/`).on('error', () => undefined);
     await new Promise((resolve) => setTimeout(resolve, 50));
+    const started = Date.now();
 
-    expect(await closeServer(server, 100)).to.equal(true);
-    expect(await hanging).to.equal('ECONNRESET');
+    try {
+      expect(await finishesWithin(closeServer(server), 100)).to.equal(false);
+      expect(Date.now() - started).to.be.below(1000);
+    } finally {
+      server.closeAllConnections();
+    }
+  });
+});
+
+describe('finishesWithin', () => {
+  it('resolves true when the task finishes in time', async () => {
+    expect(await finishesWithin(Promise.resolve(), 1000)).to.equal(true);
+  });
+
+  it('resolves false when the time runs out first', async () => {
+    const never = new Promise<void>(() => undefined);
+
+    expect(await finishesWithin(never, 20)).to.equal(false);
+  });
+
+  it('rejects with the error of a task that fails', async () => {
+    const error: unknown = await finishesWithin(
+      Promise.reject(new Error('close failed')),
+      1000,
+    ).then(
+      () => expect.fail('finishesWithin should have failed'),
+      (reason: unknown) => reason,
+    );
+
+    expect((error as Error).message).to.equal('close failed');
   });
 });
 

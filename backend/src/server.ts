@@ -1,9 +1,9 @@
-import { closeServer, createApp, listen } from './app';
+import { closeServer, createApp, finishesWithin, listen } from './app';
 import { sequelize } from './config/database';
 import { config } from './config/env';
 import { logger } from './config/logger';
 
-/** How long open requests may take to finish after Ctrl+C or SIGTERM. */
+/** How long closing the server and the database may take after Ctrl+C or SIGTERM. */
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
 async function start(): Promise<void> {
@@ -19,13 +19,16 @@ async function start(): Promise<void> {
     }
     stopping = true;
     logger.info({ signal }, 'Shutting down');
-    try {
-      const forced = await closeServer(server, SHUTDOWN_TIMEOUT_MS);
-      if (forced) {
-        logger.warn({ timeoutMs: SHUTDOWN_TIMEOUT_MS }, 'Cut requests that were still open');
-      }
+    const stop = async (): Promise<void> => {
+      await closeServer(server);
       await sequelize.close();
-      process.exit(0);
+    };
+    try {
+      if (await finishesWithin(stop(), SHUTDOWN_TIMEOUT_MS)) {
+        process.exit(0);
+      }
+      logger.error({ timeoutMs: SHUTDOWN_TIMEOUT_MS }, 'Shutdown did not finish in time');
+      process.exit(1);
     } catch (error) {
       logger.error({ err: error }, 'Shutdown failed');
       process.exit(1);

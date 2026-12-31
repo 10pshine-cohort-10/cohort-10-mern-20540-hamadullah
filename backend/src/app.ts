@@ -70,26 +70,40 @@ export function listen(app: Express, port: number): Promise<Server> {
   });
 }
 
-/**
- * Stops accepting connections and lets open requests finish. Connections still open after
- * `timeoutMs` are cut so shutdown always ends. Resolves true if it had to cut any.
- */
-export function closeServer(server: Server, timeoutMs: number): Promise<boolean> {
+/** Stops accepting connections and resolves once the open requests have finished. */
+export function closeServer(server: Server): Promise<void> {
   return new Promise((resolve, reject) => {
-    let forced = false;
-    const deadline = setTimeout(() => {
-      forced = true;
-      server.closeAllConnections();
-    }, timeoutMs);
     server.close((error) => {
-      clearTimeout(deadline);
       if (error) {
         reject(error);
       } else {
-        resolve(forced);
+        resolve();
       }
     });
-    // Keep-alive connections with no request in progress would otherwise wait for the deadline.
+    // Keep-alive connections with no request in progress would otherwise keep it open.
     server.closeIdleConnections();
+  });
+}
+
+/**
+ * Resolves true if `task` finishes within `timeoutMs`, or false once the time is up.
+ * Rejects if `task` fails first.
+ */
+export function finishesWithin(task: Promise<unknown>, timeoutMs: number): Promise<boolean> {
+  return new Promise((resolve, reject) => {
+    const deadline = setTimeout(() => {
+      resolve(false);
+    }, timeoutMs);
+    deadline.unref();
+    task.then(
+      () => {
+        clearTimeout(deadline);
+        resolve(true);
+      },
+      (error: unknown) => {
+        clearTimeout(deadline);
+        reject(error instanceof Error ? error : new Error(String(error)));
+      },
+    );
   });
 }
