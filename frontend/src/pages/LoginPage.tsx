@@ -94,6 +94,7 @@ export function LoginPage(): ReactElement {
           autoComplete="email"
           inputMode="email"
           required
+          readOnly={submitting}
           inputRef={emailRef}
           value={values.email}
           error={errors.email}
@@ -109,6 +110,7 @@ export function LoginPage(): ReactElement {
           name="password"
           autoComplete="current-password"
           required
+          readOnly={submitting}
           inputRef={passwordRef}
           value={values.password}
           error={errors.password}

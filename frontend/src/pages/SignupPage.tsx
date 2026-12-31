@@ -140,6 +140,7 @@ export function SignupPage(): ReactElement {
           autoComplete="name"
           required
           maxLength={200}
+          readOnly={submitting}
           inputRef={nameRef}
           value={values.name}
           error={errors.name}
@@ -157,6 +158,7 @@ export function SignupPage(): ReactElement {
           autoComplete="email"
           inputMode="email"
           required
+          readOnly={submitting}
           inputRef={emailRef}
           value={values.email}
           error={errors.email}
@@ -172,6 +174,7 @@ export function SignupPage(): ReactElement {
           name="password"
           autoComplete="new-password"
           required
+          readOnly={submitting}
           inputRef={passwordRef}
           value={values.password}
           error={errors.password}

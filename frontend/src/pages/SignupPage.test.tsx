@@ -1,6 +1,6 @@
-import { screen, within } from '@testing-library/react';
-import { errorReply, notLoggedIn, userReply } from '../test/fake-api';
-import type { FakeRoutes } from '../test/fake-api';
+import { act, screen, within } from '@testing-library/react';
+import { deferred, errorReply, notLoggedIn, userReply } from '../test/fake-api';
+import type { FakeReply, FakeRoutes } from '../test/fake-api';
 import { renderApp } from '../test/render';
 
 async function openSignup(api: FakeRoutes = {}) {
@@ -103,6 +103,33 @@ describe('SignupPage', () => {
       email: 'ada@example.com',
       password: 'secret123',
     });
+  });
+
+  it('keeps the fields read-only while the account is being created', async () => {
+    const reply = deferred<FakeReply>();
+    const { user } = await openSignup({ 'POST /auth/signup': () => reply.promise });
+    await fillForm(user, validForm);
+    await user.click(screen.getByRole('button', { name: 'Create account' }));
+
+    // An error from the server must match what was sent, so nothing can change meanwhile.
+    const email = screen.getByLabelText('Email');
+    expect(email).toHaveAttribute('readonly');
+    await user.type(email, 'x');
+    expect(email).toHaveValue('ada@example.com');
+
+    await act(async () => {
+      reply.resolve(
+        errorReply(409, 'EMAIL_TAKEN', 'An account with this email already exists.', [
+          { field: 'email', message: 'An account with this email already exists.' },
+        ]),
+      );
+      await reply.promise;
+    });
+    expect(
+      await screen.findByText('An account with this email already exists.'),
+    ).toBeInTheDocument();
+    expect(email).not.toHaveAttribute('readonly');
+    expect(email).toHaveValue('ada@example.com');
   });
 
   it('links back to login', async () => {
