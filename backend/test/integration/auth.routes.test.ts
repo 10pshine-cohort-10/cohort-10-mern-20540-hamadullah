@@ -16,6 +16,19 @@ describe('auth API', () => {
   });
 
   describe('POST /api/auth/signup', () => {
+    it('ignores unknown fields such as isAdmin', async () => {
+      const response = await request(createApp())
+        .post('/api/auth/signup')
+        .send({ ...validSignup, isAdmin: true, id: 999 });
+
+      expect(response.status).to.equal(201);
+      expect(userOf(response)).to.not.have.property('isAdmin');
+      expect(userOf(response).id).to.not.equal(999);
+      const stored = await User.findOne({ where: { email: validSignup.email }, raw: true });
+      expect(stored).to.not.have.property('isAdmin');
+      expect(stored).to.not.have.property('is_admin');
+    });
+
     it('creates the account, logs the user in and never returns the password hash', async () => {
       const response = await request(createApp())
         .post('/api/auth/signup')

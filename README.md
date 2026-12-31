@@ -270,7 +270,8 @@ Base URL: `/api`. Every response is JSON in the same shape:
 - **Limits**: name ≤ 100 characters, title 1–200, content ≤ 100,000 characters of HTML, search ≤ 200.
 - **List items** contain `id, title, excerpt, isPinned, createdAt, updatedAt`.
   `pagination` is `{page, limit, totalItems, totalPages, hasNextPage, hasPreviousPage}`.
-- **Unknown fields** in a body (such as `userId`) are rejected with 400.
+- **Unknown fields** in a note body (such as `userId`) are rejected with 400. Signup and login
+  ignore unknown fields.
 - **Other people's notes**: a note that belongs to someone else answers **404**, exactly like one
   that does not exist.
 - **Expired logins** answer 401 with the code `TOKEN_EXPIRED`.
@@ -363,7 +364,8 @@ Full steps, the Docker and local-install options, and how to choose the TypeScri
 - **Rate limiting** on login and signup (10 attempts per 15 minutes per IP address by default).
 - **Every notes query is scoped** to the logged-in user, inside the repository layer. The owner
   always comes from the cookie, never from the request body. Someone else's note answers 404.
-- **Validation** with Zod on every body, id and query string. Unknown fields are rejected.
+- **Validation** with Zod on every body, id and query string. Note bodies reject unknown fields;
+  signup, login, the id and the query string drop them, so they can never reach the database.
 - **Rich text is sanitized on the server** with an allowlist: only `p, br, h1–h3, strong, em,
 u, s, code, pre, blockquote, ul, ol, li, a, hr`. Links must be `http`, `https` or `mailto`, and
   always get `rel="noopener noreferrer nofollow"`. The editor follows the same list.
