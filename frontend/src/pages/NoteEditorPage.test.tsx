@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { Note } from '../api/notes';
 import { DRAFT_SAVE_DELAY_MS, NoteEditor } from '../components/editor/NoteEditor';
 import { UnsavedChangesProvider } from '../context/UnsavedChangesProvider';
@@ -6,6 +6,7 @@ import { readDraft, saveDraft, setDraftOwner } from '../lib/drafts';
 import { deferred, errorReply, testUser, userReply } from '../test/fake-api';
 import type { FakeReply, FakeRoutes } from '../test/fake-api';
 import { renderApp } from '../test/render';
+import { NoteEditorRoute } from './NoteEditorRoute';
 
 const savedNote: Note = {
   id: 5,
@@ -160,6 +161,84 @@ describe('Note editor', () => {
     expect(screen.getByRole('textbox', { name: 'Title' })).toHaveValue('Important');
     expect(content).toHaveTextContent('Do not lose this');
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+  });
+
+  it('makes the title and text read-only while saving, and editable again if saving fails', async () => {
+    const reply = deferred<FakeReply>();
+    const { user } = openEditor('/notes/new', { 'POST /notes': () => reply.promise });
+
+    const content = await contentBox();
+    const title = screen.getByRole('textbox', { name: 'Title' });
+    await user.type(title, 'Plan');
+    await user.type(content, 'First line');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(screen.getByText('Saving…', { selector: 'p' })).toBeInTheDocument();
+    expect(title).toHaveAttribute('readonly');
+    expect(content).toHaveAttribute('contenteditable', 'false');
+    expect(screen.getByRole('button', { name: 'Bold' })).toHaveAttribute('aria-disabled', 'true');
+    // Typed while saving: it would not be in the saved note, so it is not accepted.
+    await user.type(title, ' typed late');
+    expect(title).toHaveValue('Plan');
+
+    await act(async () => {
+      reply.resolve(errorReply(500, 'INTERNAL_ERROR', 'Something went wrong.'));
+      await reply.promise;
+    });
+    expect(await screen.findByRole('alert')).toHaveTextContent('Your note was not saved');
+    expect(title).not.toHaveAttribute('readonly');
+    expect(content).toHaveAttribute('contenteditable', 'true');
+    expect(title).toHaveValue('Plan');
+    expect(content).toHaveTextContent('First line');
+    await user.type(title, '!');
+    expect(title).toHaveValue('Plan!');
+    // The error stays until the next edit, which the line above was.
+    expect(screen.queryByText('Your note was not saved')).not.toBeInTheDocument();
+  });
+
+  it('applies strikethrough with Ctrl+Shift+S instead of saving', async () => {
+    const { user, api } = openEditor('/notes/new', { 'POST /notes': noteReply(savedNote, 201) });
+
+    const content = await contentBox();
+    await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Title');
+    await user.type(content, 'Struck');
+    await user.keyboard('{Control>}a{/Control}');
+    await user.keyboard('{Control>}{Shift>}s{/Shift}{/Control}');
+
+    expect(content.querySelector('s')).toHaveTextContent('Struck');
+    expect(api.requests.some((request) => request.method === 'POST')).toBe(false);
+    expect(location()).toBe('/notes/new');
+  });
+
+  it('leaves a newer editor alone when a save from a closed editor finishes late', async () => {
+    const reply = deferred<FakeReply>();
+    const { user, router } = openEditor('/notes/new', { 'POST /notes': () => reply.promise });
+
+    await contentBox();
+    await user.type(screen.getByRole('textbox', { name: 'Title' }), 'First try');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    // While it saves, leave and throw the changes away, then start a new note.
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click(screen.getByRole('button', { name: 'Discard changes' }));
+    await waitFor(() => {
+      expect(location()).toBe('/');
+    });
+    await act(async () => {
+      await router.navigate('/notes/new');
+    });
+    await user.type(await contentBox(), 'Second try');
+    await waitFor(() => {
+      expect(readDraft(testUser.id, 'new')?.content).toBe('<p>Second try</p>');
+    });
+
+    await act(async () => {
+      reply.resolve(noteReply(savedNote, 201));
+      await reply.promise;
+    });
+    // The new editor keeps its backup and stays open.
+    expect(readDraft(testUser.id, 'new')?.content).toBe('<p>Second try</p>');
+    expect(location()).toBe('/notes/new');
+    expect(screen.getByRole('textbox', { name: 'Note content' })).toHaveTextContent('Second try');
   });
 
   it('explains when the note was deleted elsewhere before saving', async () => {
@@ -719,5 +798,30 @@ describe('Note editor', () => {
       });
       expect(readDraft(testUser.id, 'new')?.title).toBe('Keep me');
     });
+  });
+});
+
+describe('Note editor download', () => {
+  it('offers to try again when the editor code cannot be downloaded', async () => {
+    // React reports the caught error on the console; that is expected here.
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    let attempts = 0;
+    const load = () => {
+      attempts += 1;
+      return attempts === 1
+        ? Promise.reject(new Error('Failed to fetch dynamically imported module'))
+        : Promise.resolve(() => <h1>Editor loaded</h1>);
+    };
+    try {
+      render(<NoteEditorRoute load={load} />);
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('The editor could not be opened');
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+      expect(await screen.findByRole('heading', { name: 'Editor loaded' })).toBeInTheDocument();
+      expect(attempts).toBe(2);
+    } finally {
+      consoleError.mockRestore();
+    }
   });
 });

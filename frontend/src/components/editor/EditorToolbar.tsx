@@ -196,13 +196,19 @@ interface EditorToolbarProps {
   editor: Editor;
   /** Opens the link dialog (also bound to Ctrl+K by the editor page). */
   onLinkClick: () => void;
+  /** True while the note is being saved: no button changes the text. */
+  readOnly?: boolean;
 }
 
 /**
  * The formatting toolbar. It is one Tab stop: arrow keys move between buttons
  * (the "roving tabindex" pattern), and aria-pressed says which styles are on.
  */
-export function EditorToolbar({ editor, onLinkClick }: EditorToolbarProps): ReactElement {
+export function EditorToolbar({
+  editor,
+  onLinkClick,
+  readOnly = false,
+}: EditorToolbarProps): ReactElement {
   // Re-renders the toolbar only when one of these values changes, not on every key press.
   const state = useEditorState({
     editor,
@@ -276,7 +282,7 @@ export function EditorToolbar({ editor, onLinkClick }: EditorToolbarProps): Reac
             const myIndex = index;
             const Icon = button.icon;
             const pressed = button.active ? state[button.active] : undefined;
-            const disabled = button.enabled ? !state[button.enabled] : false;
+            const disabled = readOnly || (button.enabled ? !state[button.enabled] : false);
             return (
               <button
                 key={button.label}

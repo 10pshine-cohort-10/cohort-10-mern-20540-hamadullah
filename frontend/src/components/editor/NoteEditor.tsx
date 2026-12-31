@@ -142,9 +142,24 @@ export function NoteEditor({ note, userId }: NoteEditorProps): ReactElement {
   /** True once the note was saved or the changes were discarded on purpose. */
   const finishedRef = useRef(false);
   const savingRef = useRef(false);
+  /** False once this editor has closed, so a save that finishes later changes nothing. */
+  const openRef = useRef(true);
   useEffect(() => {
     latestRef.current = { title, html, dirty };
   });
+  useEffect(() => {
+    openRef.current = true;
+    return () => {
+      openRef.current = false;
+    };
+  }, []);
+
+  // While saving, the title and text are read-only: anything typed then would not be in
+  // the saved note and would be lost when the page closes. They unlock if saving fails.
+  useEffect(() => {
+    // false: locking is not an edit, so it must not clear the save error.
+    editor.setEditable(!saving, false);
+  }, [editor, saving]);
 
   // Keep the backup copy up to date while there are unsaved changes.
   useEffect(() => {
@@ -230,11 +245,19 @@ export function NoteEditor({ note, userId }: NoteEditorProps): ReactElement {
       } else {
         await notesApi.create({ title: cleanTitle, content });
       }
+      if (!openRef.current) {
+        // The user left (or another account took over) while saving. Do not clear a
+        // backup that a newer editor may have written, and do not navigate.
+        return;
+      }
       finishedRef.current = true;
       clearDraft(userId, draftKey);
       notify(note ? 'Changes saved.' : 'Note created.');
       void navigate('/');
     } catch (error) {
+      if (!openRef.current) {
+        return;
+      }
       const apiError = toApiError(error);
       // 401: the session expired. The app is already going to the login page, and the
       // backup copy is written as the editor closes. Every other error keeps the text here.
@@ -272,10 +295,11 @@ export function NoteEditor({ note, userId }: NoteEditorProps): ReactElement {
       return;
     }
     const key = event.key.toLowerCase();
-    if (key === 's' && !linkDialogOpen) {
+    // Ctrl+Shift+S is strikethrough, not save.
+    if (key === 's' && !event.shiftKey && !linkDialogOpen) {
       event.preventDefault();
       void save();
-    } else if (key === 'k' && editor.isFocused) {
+    } else if (key === 'k' && editor.isFocused && !saving) {
       event.preventDefault();
       setLinkDialogOpen(true);
     }
@@ -342,6 +366,7 @@ export function NoteEditor({ note, userId }: NoteEditorProps): ReactElement {
           or{' '}
           <button
             type="button"
+            disabled={saving}
             onClick={discardDraft}
             className="font-medium text-accent underline underline-offset-2 hover:text-accent-hover"
           >
@@ -360,6 +385,7 @@ export function NoteEditor({ note, userId }: NoteEditorProps): ReactElement {
       <form
         id="note-form"
         noValidate
+        aria-busy={saving}
         className="mt-6"
         onSubmit={(event: SubmitEvent<HTMLFormElement>) => {
           event.preventDefault();
@@ -373,6 +399,7 @@ export function NoteEditor({ note, userId }: NoteEditorProps): ReactElement {
           id={titleId}
           ref={titleRef}
           value={title}
+          readOnly={saving}
           maxLength={NOTE_TITLE_MAX_LENGTH}
           placeholder="Untitled note"
           autoComplete="off"
@@ -401,7 +428,13 @@ export function NoteEditor({ note, userId }: NoteEditorProps): ReactElement {
         {/* No overflow-hidden on this card: it would make the card the toolbar's scroll box,
             so "sticky top-16" would push the toolbar 64px down inside the card and over the
             text. The toolbar rounds its own top corners instead. */}
-        <div className="mt-5 rounded-[var(--radius-card)] border border-line bg-surface shadow-[var(--shadow-card)] transition-colors focus-within:border-accent">
+        <div
+          className={cn(
+            'mt-5 rounded-[var(--radius-card)] border border-line bg-surface shadow-[var(--shadow-card)] transition-colors focus-within:border-accent',
+            // Dimmed while saving, to show the text cannot be changed right now.
+            saving && 'opacity-70',
+          )}
+        >
           <div
             ref={toolbarBarRef}
             data-testid="editor-toolbar-bar"
@@ -409,6 +442,7 @@ export function NoteEditor({ note, userId }: NoteEditorProps): ReactElement {
           >
             <EditorToolbar
               editor={editor}
+              readOnly={saving}
               onLinkClick={() => {
                 setLinkDialogOpen(true);
               }}
