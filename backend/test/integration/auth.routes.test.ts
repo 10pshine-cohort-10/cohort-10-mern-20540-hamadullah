@@ -252,6 +252,14 @@ describe('auth API', () => {
     const tightLimit = { limit: 3, windowMs: 60_000 };
 
     it('blocks the 4th login attempt with 429, even with the right password', async () => {
+      // A separate app creates the account, so the limited app below has used no attempts yet.
+      const right = { email: 'ada@example.com', password: validSignup.password };
+      await request(createApp())
+        .post('/api/auth/signup')
+        .send({ ...validSignup, ...right })
+        .expect(201);
+      await request(createApp()).post('/api/auth/login').send(right).expect(200);
+
       const app = createApp({ loginRateLimit: tightLimit });
       const wrong = { email: 'ada@example.com', password: 'wrong-password1' };
 
@@ -260,9 +268,7 @@ describe('auth API', () => {
         expect(response.status, `attempt ${attempt}`).to.equal(401);
       }
 
-      const blocked = await request(app)
-        .post('/api/auth/login')
-        .send({ email: 'ada@example.com', password: validSignup.password });
+      const blocked = await request(app).post('/api/auth/login').send(right);
 
       expect(blocked.status).to.equal(429);
       expect(blocked.body).to.deep.equal({
