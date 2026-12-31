@@ -131,10 +131,37 @@ export function onSessionExpired(listener: SessionExpiredListener): () => void {
   };
 }
 
+/**
+ * Counts logins, logouts and account changes. Each request remembers the session it was
+ * sent in, so a slow request from an earlier session cannot end the current one.
+ */
+let currentSession = 0;
+const sentInSession = new WeakMap<object, number>();
+
+/** Called by the AuthProvider whenever a session starts or ends. Returns the new session number. */
+export function beginApiSession(): number {
+  currentSession += 1;
+  return currentSession;
+}
+
+export function currentApiSession(): number {
+  return currentSession;
+}
+
+apiClient.interceptors.request.use((config) => {
+  sentInSession.set(config, currentSession);
+  return config;
+});
+
 apiClient.interceptors.response.use(undefined, (error: unknown) => {
   const apiError = toApiError(error);
-  const url = error instanceof AxiosError ? error.config?.url : undefined;
-  if (apiError.status === 401 && !isAuthEndpoint(url)) {
+  const config = error instanceof AxiosError ? error.config : undefined;
+  if (
+    apiError.status === 401 &&
+    config !== undefined &&
+    !isAuthEndpoint(config.url) &&
+    sentInSession.get(config) === currentSession
+  ) {
     sessionExpiredListener?.();
   }
   return Promise.reject(apiError);

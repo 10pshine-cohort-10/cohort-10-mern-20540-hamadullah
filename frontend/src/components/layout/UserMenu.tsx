@@ -2,6 +2,7 @@ import { ChevronDown, LogOut, UserRound } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactElement } from 'react';
 import { Link } from 'react-router';
+import { toApiError } from '../../api/client';
 import { useAuth } from '../../context/auth';
 import { useUnsavedChanges } from '../../context/unsaved-changes';
 import { initials } from '../../lib/initials';
@@ -21,6 +22,8 @@ export function UserMenu(): ReactElement | null {
   const { hasUnsavedChanges } = useUnsavedChanges();
   const [loggingOut, setLoggingOut] = useState(false);
   const [confirmingLogout, setConfirmingLogout] = useState(false);
+  /** Set when the server did not confirm the logout, so the user is still logged in. */
+  const [logoutError, setLogoutError] = useState<string | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const itemsRef = useRef<(HTMLElement | null)[]>([]);
@@ -102,10 +105,21 @@ export function UserMenu(): ReactElement | null {
   const onLogout = async () => {
     setLoggingOut(true);
     try {
+      // On success the user is logged out and this menu disappears.
       await logout();
-    } catch {
-      // logout() always signs the user out locally; a failed request needs no message here.
+    } catch (error) {
+      if (open) {
+        // The menu closes and focus goes to the account button, where it returns after the dialog.
+        close(true);
+      }
+      setLogoutError(toApiError(error).message);
+      setLoggingOut(false);
     }
+  };
+
+  const closeLogoutDialog = () => {
+    setConfirmingLogout(false);
+    setLogoutError(null);
   };
 
   return (
@@ -172,8 +186,9 @@ export function UserMenu(): ReactElement | null {
             disabled={loggingOut}
             onClick={() => {
               if (hasUnsavedChanges) {
-                // Logging out deletes unsaved drafts, so ask first.
-                close(false);
+                // Logging out deletes unsaved drafts, so ask first. Focus goes back to the
+                // account button, so it returns there when the question is closed.
+                close(true);
                 setConfirmingLogout(true);
               } else {
                 void onLogout();
@@ -192,20 +207,24 @@ export function UserMenu(): ReactElement | null {
       )}
 
       <ConfirmDialog
-        open={confirmingLogout}
-        title="Log out and lose your changes?"
-        description="Your note has changes that are not saved. Logging out deletes them from this browser."
-        confirmLabel="Log out"
+        open={confirmingLogout || logoutError !== null}
+        title={logoutError === null ? 'Log out and lose your changes?' : 'You are still logged in'}
+        description={
+          logoutError === null ? (
+            'Your note has changes that are not saved. Logging out deletes them from this browser.'
+          ) : (
+            <span role="alert">We could not log you out. {logoutError} Nothing was deleted.</span>
+          )
+        }
+        confirmLabel={logoutError === null ? 'Log out' : 'Try again'}
         busyLabel="Logging out…"
-        cancelLabel="Keep editing"
-        danger
+        cancelLabel={hasUnsavedChanges ? 'Keep editing' : 'Stay logged in'}
+        danger={logoutError === null || hasUnsavedChanges}
         busy={loggingOut}
         onConfirm={() => {
           void onLogout();
         }}
-        onCancel={() => {
-          setConfirmingLogout(false);
-        }}
+        onCancel={closeLogoutDialog}
       />
     </div>
   );

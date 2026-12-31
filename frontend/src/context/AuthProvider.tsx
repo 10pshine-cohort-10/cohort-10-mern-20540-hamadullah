@@ -2,13 +2,26 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import { authApi } from '../api/auth';
 import type { LoginInput, SignupInput, User } from '../api/auth';
-import { onSessionExpired, toApiError } from '../api/client';
-import { clearDrafts, pauseDraftSaving, resumeDraftSaving } from '../lib/drafts';
+import { beginApiSession, currentApiSession, onSessionExpired, toApiError } from '../api/client';
+import { clearDrafts, setDraftOwner } from '../lib/drafts';
 import { AuthContext } from './auth';
 import type { AuthStatus, SessionEndReason } from './auth';
 
 /** How often, at most, the session is re-checked when the user comes back to the tab. */
 export const SESSION_RECHECK_INTERVAL_MS = 30_000;
+
+/**
+ * Tabs of this app tell each other when someone logs in or out, so every tab checks at
+ * once who is logged in now. The message carries no user data: the cookie is the truth.
+ */
+export const SESSION_CHANNEL_NAME = 'notes-session';
+export const SESSION_CHANGED_MESSAGE = 'session-changed';
+
+function openSessionChannel(): BroadcastChannel | null {
+  return typeof BroadcastChannel === 'undefined'
+    ? null
+    : new BroadcastChannel(SESSION_CHANNEL_NAME);
+}
 
 interface AuthState {
   status: AuthStatus;
@@ -26,17 +39,21 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactElemen
     user: null,
     endReason: null,
   });
-  // A ref mirrors the status so event listeners always read the latest value.
+  // Refs mirror the state so event listeners always read the latest values.
   const statusRef = useRef<AuthStatus>('checking');
+  const userIdRef = useRef<number | null>(null);
   const lastCheckRef = useRef(0);
+  const channelRef = useRef<BroadcastChannel | null>(null);
 
   const applyState = useCallback((next: AuthState) => {
     statusRef.current = next.status;
+    userIdRef.current = next.user?.id ?? null;
     setState(next);
   }, []);
 
   const endSession = useCallback(
     (endReason: SessionEndReason) => {
+      beginApiSession();
       applyState({ status: 'unauthenticated', user: null, endReason });
     },
     [applyState],
@@ -45,23 +62,44 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactElemen
   const startSession = useCallback(
     (user: User) => {
       lastCheckRef.current = Date.now();
-      // Unsaved drafts belong to one person: drop any left by a different user in this tab.
+      const sameUser = statusRef.current === 'authenticated' && userIdRef.current === user.id;
+      if (!sameUser) {
+        beginApiSession();
+      }
+      // Drafts belong to one person. From now on only this user's editor may write them
+      // (an editor of a previous user that is closing cannot), and any left by a
+      // different user in this tab are removed.
+      setDraftOwner(user.id);
       clearDrafts(user.id);
-      resumeDraftSaving();
       applyState({ status: 'authenticated', user, endReason: null });
     },
     [applyState],
   );
 
+  const announceSessionChange = useCallback(() => {
+    channelRef.current?.postMessage(SESSION_CHANGED_MESSAGE);
+  }, []);
+
   // State changes only when the server answers (inside the promise callbacks).
   const checkSession = useCallback((): Promise<void> => {
     lastCheckRef.current = Date.now();
+    // A login or logout while this check runs makes its answer out of date.
+    const session = currentApiSession();
     return authApi.me().then(
       (user) => {
-        startSession(user);
+        if (session === currentApiSession()) {
+          startSession(user);
+        }
       },
       (error: unknown) => {
+        if (session !== currentApiSession()) {
+          return;
+        }
         const apiError = toApiError(error);
+        if (apiError.status === 401 && statusRef.current === 'unauthenticated') {
+          // Already logged out (e.g. another tab logged out too): keep the login page's message.
+          return;
+        }
         if (apiError.status === 401) {
           // Logged in a moment ago, or the server says the token expired: tell the user.
           const wasLoggedIn = statusRef.current === 'authenticated';
@@ -106,32 +144,52 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactElemen
     };
   }, [checkSession]);
 
+  // 4. Another tab logged in or out (perhaps as someone else): find out who is logged in now.
+  useEffect(() => {
+    const channel = openSessionChannel();
+    channelRef.current = channel;
+    if (!channel) {
+      return undefined;
+    }
+    const onMessage = (event: MessageEvent) => {
+      if (event.data === SESSION_CHANGED_MESSAGE && statusRef.current !== 'checking') {
+        void checkSession();
+      }
+    };
+    channel.addEventListener('message', onMessage);
+    return () => {
+      channel.removeEventListener('message', onMessage);
+      channel.close();
+      channelRef.current = null;
+    };
+  }, [checkSession]);
+
   const login = useCallback(
     async (input: LoginInput) => {
       startSession(await authApi.login(input));
+      announceSessionChange();
     },
-    [startSession],
+    [startSession, announceSessionChange],
   );
 
   const signup = useCallback(
     async (input: SignupInput) => {
       startSession(await authApi.signup(input));
+      announceSessionChange();
     },
-    [startSession],
+    [startSession, announceSessionChange],
   );
 
   const logout = useCallback(async () => {
-    // From now on, an editor that closes does not write its text back to storage.
-    pauseDraftSaving();
-    try {
-      await authApi.logout();
-    } finally {
-      // Forget the user (and any unsaved drafts) even if the request failed;
-      // the cookie expires on its own.
-      clearDrafts();
-      endSession('logged-out');
-    }
-  }, [endSession]);
+    // Only the server can remove the httpOnly cookie. If the request fails, this throws
+    // and nothing changes here: the user stays logged in and keeps their drafts.
+    await authApi.logout();
+    // An editor that closes because of the logout does not write its text back.
+    setDraftOwner(null);
+    clearDrafts();
+    endSession('logged-out');
+    announceSessionChange();
+  }, [endSession, announceSessionChange]);
 
   const retrySessionCheck = useCallback(() => {
     applyState({ status: 'checking', user: null, endReason: null });

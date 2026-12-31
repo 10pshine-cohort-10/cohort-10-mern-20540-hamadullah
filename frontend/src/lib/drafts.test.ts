@@ -1,14 +1,10 @@
-import {
-  clearDraft,
-  clearDrafts,
-  hasDrafts,
-  pauseDraftSaving,
-  readDraft,
-  resumeDraftSaving,
-  saveDraft,
-} from './drafts';
+import { clearDraft, clearDrafts, hasDrafts, readDraft, saveDraft, setDraftOwner } from './drafts';
 
 describe('drafts', () => {
+  beforeEach(() => {
+    setDraftOwner(1);
+  });
+
   it('saves and reads a draft per user and note, in sessionStorage only', () => {
     saveDraft(1, 7, { title: 'Trip', content: '<p>Pack</p>' });
 
@@ -28,6 +24,7 @@ describe('drafts', () => {
 
   it('clears every draft, or every draft of other users', () => {
     saveDraft(1, 1, { title: 'mine', content: '' });
+    setDraftOwner(2);
     saveDraft(2, 1, { title: 'theirs', content: '' });
     window.sessionStorage.setItem('unrelated', 'kept');
 
@@ -71,12 +68,18 @@ describe('drafts', () => {
     });
   });
 
-  it('ignores saves while paused (after logout) until saving is resumed', () => {
-    pauseDraftSaving();
+  it("writes only the logged-in user's drafts, and none while nobody is logged in", () => {
+    // Logged out: an editor closing because of the logout must not keep its text.
+    setDraftOwner(null);
     saveDraft(1, 'new', { title: 'Written during logout', content: '' });
     expect(readDraft(1, 'new')).toBeNull();
 
-    resumeDraftSaving();
+    // Another account took over: the old user's editor must not write its text back.
+    setDraftOwner(2);
+    saveDraft(1, 'new', { title: 'Written by the old user', content: '' });
+    expect(readDraft(1, 'new')).toBeNull();
+
+    setDraftOwner(1);
     saveDraft(1, 'new', { title: 'After the next login', content: '' });
     expect(readDraft(1, 'new')?.title).toBe('After the next login');
   });

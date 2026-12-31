@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import type { Note } from '../api/notes';
 import { DRAFT_SAVE_DELAY_MS, NoteEditor } from '../components/editor/NoteEditor';
 import { UnsavedChangesProvider } from '../context/UnsavedChangesProvider';
-import { readDraft, saveDraft } from '../lib/drafts';
+import { readDraft, saveDraft, setDraftOwner } from '../lib/drafts';
 import { deferred, errorReply, testUser, userReply } from '../test/fake-api';
 import type { FakeReply, FakeRoutes } from '../test/fake-api';
 import { renderApp } from '../test/render';
@@ -475,6 +475,7 @@ describe('Note editor', () => {
   });
 
   it('lets me discard a restored draft and go back to the saved note', async () => {
+    setDraftOwner(testUser.id);
     saveDraft(testUser.id, 5, { title: 'Draft title', content: '<p>Draft text</p>' });
     const { user } = openEditor('/notes/5', { 'GET /notes/5': noteReply() });
 
@@ -510,6 +511,7 @@ describe('Note editor', () => {
     // "Keep editing" changes nothing: still logged in, text and backup still there.
     await user.click(within(dialog).getByRole('button', { name: 'Keep editing' }));
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Account menu for Ada Lovelace' })).toHaveFocus();
     expect(screen.getByRole('textbox', { name: 'Note content' })).toHaveTextContent(
       'Private thoughts',
     );
@@ -523,6 +525,74 @@ describe('Note editor', () => {
     expect(await screen.findByText('You have been logged out.')).toBeInTheDocument();
     expect(readDraft(testUser.id, 'new')).toBeNull();
     expect(window.sessionStorage.length).toBe(0);
+  });
+
+  it('keeps me logged in with my text and backup when logging out fails', async () => {
+    const { user, api } = openEditor('/notes/new', { 'POST /auth/logout': 'network-error' });
+    const content = await contentBox();
+    await user.type(content, 'Keep me');
+    await waitFor(() => {
+      expect(readDraft(testUser.id, 'new')).not.toBeNull();
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Account menu for Ada Lovelace' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Log out' }));
+    await user.click(screen.getByRole('button', { name: 'Log out' }));
+
+    const dialog = await screen.findByRole('alertdialog', { name: 'You are still logged in' });
+    expect(dialog).toHaveTextContent('Nothing was deleted.');
+    await user.click(within(dialog).getByRole('button', { name: 'Keep editing' }));
+    expect(content).toHaveTextContent('Keep me');
+    expect(readDraft(testUser.id, 'new')?.content).toBe('<p>Keep me</p>');
+
+    // The backup is still kept up to date.
+    await user.type(content, ' and this');
+    await waitFor(() => {
+      expect(readDraft(testUser.id, 'new')?.content).toContain(' and this');
+    });
+
+    api.respond('POST /auth/logout', { status: 200, body: { success: true, data: null } });
+    await user.click(screen.getByRole('button', { name: 'Account menu for Ada Lovelace' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Log out' }));
+    await user.click(screen.getByRole('button', { name: 'Log out' }));
+    expect(await screen.findByText('You have been logged out.')).toBeInTheDocument();
+    expect(window.sessionStorage.length).toBe(0);
+  });
+
+  it('closes my editor without keeping its text when another account takes over the session', async () => {
+    const now = jest.spyOn(Date, 'now').mockReturnValue(7_000_000);
+    try {
+      const { user, api } = openEditor('/notes/new');
+      const content = await contentBox();
+      await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Ada secret');
+      await user.type(content, 'Only for Ada');
+      await waitFor(() => {
+        expect(readDraft(testUser.id, 'new')).not.toBeNull();
+      });
+
+      // Another tab logged in as someone else; this tab notices when it is used again.
+      const grace = { ...testUser, id: 2, name: 'Grace Hopper', email: 'grace@example.com' };
+      api.respond('GET /auth/me', userReply(grace));
+      now.mockReturnValue(7_000_000 + 60_000);
+      await act(async () => {
+        window.dispatchEvent(new Event('focus'));
+        await Promise.resolve();
+      });
+
+      await screen.findByRole('button', { name: 'Account menu for Grace Hopper' });
+      await waitFor(() => {
+        expect(screen.getByRole('textbox', { name: 'Title' })).toHaveValue('');
+      });
+      expect(screen.getByRole('textbox', { name: 'Note content' })).not.toHaveTextContent(
+        'Only for Ada',
+      );
+      expect(screen.queryByText('We restored your unsaved changes')).not.toBeInTheDocument();
+      // Ada's backup was removed, and her closing editor did not write it again.
+      expect(readDraft(testUser.id, 'new')).toBeNull();
+      expect(readDraft(grace.id, 'new')).toBeNull();
+    } finally {
+      now.mockRestore();
+    }
   });
 
   it('logs out without asking when the editor has no unsaved changes', async () => {

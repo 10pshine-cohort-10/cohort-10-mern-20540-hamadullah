@@ -55,6 +55,23 @@ describe('Profile page', () => {
     expect(screen.getByTestId('location')).toHaveTextContent('/login');
   });
 
+  it('keeps me logged in with a clear error and a retry when logging out fails', async () => {
+    const { api, user } = openProfile({ 'POST /auth/logout': 'network-error' });
+
+    await user.click(await screen.findByRole('button', { name: 'Log out' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('You are still logged in');
+    expect(alert).toHaveTextContent('could not reach the server');
+    expect(screen.getByTestId('location')).toHaveTextContent('/profile');
+    expect(screen.getByRole('heading', { name: 'Ada Lovelace' })).toBeInTheDocument();
+
+    api.respond('POST /auth/logout', { status: 200, body: { success: true, data: null } });
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('You have been logged out.')).toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent('/login');
+  });
+
   it('is reachable from the account menu', async () => {
     const { user } = renderApp({ api: { 'GET /auth/me': userReply() } });
 

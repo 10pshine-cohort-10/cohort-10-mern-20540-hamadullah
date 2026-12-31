@@ -50,21 +50,19 @@ function isDraft(value: unknown): value is Draft {
 }
 
 /**
- * Set on logout. An editor that closes because of the logout tries to keep its text;
- * while paused, that write is ignored, so no draft survives a logout.
+ * The logged-in user whose drafts may be written, or null when nobody is logged in.
+ * An editor that closes because of a logout, or because another account took over the
+ * session, tries to keep its text; that write is ignored, so no draft outlives its session.
+ * After an expired session the owner stays the same, so the expiring editor's text is kept.
  */
-let paused = false;
+let owner: number | null = null;
 
-export function pauseDraftSaving(): void {
-  paused = true;
-}
-
-export function resumeDraftSaving(): void {
-  paused = false;
+export function setDraftOwner(userId: number | null): void {
+  owner = userId;
 }
 
 export function saveDraft(userId: number, note: DraftNoteKey, draft: Omit<Draft, 'savedAt'>): void {
-  if (paused) {
+  if (userId !== owner) {
     return;
   }
   try {

@@ -3,7 +3,9 @@ import type { LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import { Link } from 'react-router';
+import { toApiError } from '../api/client';
 import { notesApi } from '../api/notes';
+import { Alert } from '../components/ui/Alert';
 import { Button } from '../components/ui/Button';
 import { Skeleton } from '../components/ui/Skeleton';
 import { useAuth } from '../context/auth';
@@ -18,6 +20,8 @@ export function ProfilePage(): ReactElement | null {
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<CountResult | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
+  /** Set when the server did not confirm the logout, so the user is still logged in. */
+  const [logoutError, setLogoutError] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -47,10 +51,13 @@ export function ProfilePage(): ReactElement | null {
 
   const onLogout = async () => {
     setLoggingOut(true);
+    setLogoutError(null);
     try {
+      // On success the user is logged out and the app leaves this page.
       await logout();
-    } catch {
-      // logout() always signs the user out locally, even if the request failed.
+    } catch (error) {
+      setLogoutError(toApiError(error).message);
+      setLoggingOut(false);
     }
   };
 
@@ -127,6 +134,11 @@ export function ProfilePage(): ReactElement | null {
           </Detail>
         </dl>
 
+        {logoutError && (
+          <Alert tone="error" title="You are still logged in" className="m-4 sm:mx-6">
+            We could not log you out. {logoutError}
+          </Alert>
+        )}
         <div className="flex justify-end border-t border-line p-4 sm:p-6">
           <Button
             variant="secondary"
@@ -137,7 +149,7 @@ export function ProfilePage(): ReactElement | null {
             }}
           >
             <LogOut aria-hidden="true" className="size-4" />
-            Log out
+            {logoutError ? 'Try again' : 'Log out'}
           </Button>
         </div>
       </section>
