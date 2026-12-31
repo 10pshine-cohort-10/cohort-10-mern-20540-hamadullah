@@ -1,3 +1,4 @@
+import { isIP } from 'node:net';
 import { z } from 'zod';
 
 /** Every test database name must end with this suffix so tests can never wipe real data. */
@@ -56,6 +57,8 @@ const envSchema = z.object({
   DB_PASSWORD: z.string().default(''),
   DB_NAME: databaseName.default('notes_app'),
   DB_NAME_TEST: databaseName.default('notes_app_test'),
+  DB_TLS: z.enum(['true', 'false'], { error: 'must be "true" or "false"' }).optional(),
+  DB_TLS_CA_FILE: z.string().optional(),
 
   JWT_SECRET: z
     .string({ error: 'is required' })
@@ -73,6 +76,17 @@ const envSchema = z.object({
 
 export type NodeEnv = 'development' | 'test' | 'production';
 
+/** How the connection to MySQL is encrypted. */
+export interface DatabaseTlsConfig {
+  /** Encrypt the connection and verify the server's certificate. */
+  enabled: boolean;
+  /**
+   * PEM file with the certificate authority that signed the server's certificate,
+   * or null to trust the certificate authorities built into Node.js.
+   */
+  caFile: string | null;
+}
+
 export interface DatabaseConfig {
   host: string;
   port: number;
@@ -86,6 +100,7 @@ export interface DatabaseConfig {
    * so this is true for localhost only. Remote databases must use TLS instead.
    */
   allowPublicKeyRetrieval: boolean;
+  tls: DatabaseTlsConfig;
 }
 
 export interface AuthConfig {
@@ -119,6 +134,35 @@ const defaultLogLevel: Record<NodeEnv, LogLevel> = {
   test: 'silent',
   production: 'info',
 };
+
+/**
+ * TLS is on by default for a remote database and off for one on this machine.
+ * A remote database can never be used without TLS. A remote IP address needs its own CA file,
+ * because a certificate cannot be matched to an IP address, so any certificate from a public
+ * authority would otherwise be accepted.
+ */
+function resolveDatabaseTls(
+  host: string,
+  tls: 'true' | 'false' | undefined,
+  caFile: string | undefined,
+): DatabaseTlsConfig {
+  const isLocal = isLoopbackHost(host);
+  const enabled = tls === undefined ? !isLocal : tls === 'true';
+  if (!enabled && !isLocal) {
+    throw new Error(
+      `DB_TLS cannot be "false" for a remote database (DB_HOST=${host}). Remote connections must be encrypted.`,
+    );
+  }
+  if (!enabled && caFile !== undefined) {
+    throw new Error('DB_TLS_CA_FILE is set but DB_TLS is "false".');
+  }
+  if (enabled && !isLocal && isIP(host) !== 0 && caFile === undefined) {
+    throw new Error(
+      `DB_HOST=${host} is an IP address, so DB_TLS_CA_FILE is required to verify the server.`,
+    );
+  }
+  return { enabled, caFile: caFile ?? null };
+}
 
 /** Treats `NAME=` (an empty value) the same as a variable that is not set. */
 function dropEmptyValues(source: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
@@ -159,6 +203,7 @@ export function parseEnv(source: NodeJS.ProcessEnv): AppConfig {
       password: values.DB_PASSWORD,
       name: isTest ? values.DB_NAME_TEST : values.DB_NAME,
       allowPublicKeyRetrieval: isLoopbackHost(values.DB_HOST),
+      tls: resolveDatabaseTls(values.DB_HOST, values.DB_TLS, values.DB_TLS_CA_FILE),
     },
     auth: {
       jwtSecret: values.JWT_SECRET,

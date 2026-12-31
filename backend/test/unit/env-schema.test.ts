@@ -1,4 +1,5 @@
 import { expect } from 'chai';
+import { mysqlSecurityOptions } from '../../src/config/database';
 import { assertTestDatabaseName, isLoopbackHost, parseEnv } from '../../src/config/env-schema';
 
 /** The minimum valid environment: only DB_USER and JWT_SECRET are required. */
@@ -47,6 +48,7 @@ describe('env-schema', () => {
         password: '',
         name: 'notes_app',
         allowPublicKeyRetrieval: true,
+        tls: { enabled: false, caFile: null },
       });
       expect(config.auth).to.deep.equal({
         jwtSecret: 'x'.repeat(32),
@@ -127,6 +129,39 @@ describe('env-schema', () => {
       expect(remote.database.allowPublicKeyRetrieval).to.equal(false);
     });
 
+    it('turns TLS on by default for a remote database', () => {
+      const remote = parseEnv({ ...required, DB_HOST: 'db.example.com' });
+
+      expect(remote.database.tls).to.deep.equal({ enabled: true, caFile: null });
+    });
+
+    it('lets a local database use TLS, with an optional CA file', () => {
+      const local = parseEnv({ ...required, DB_TLS: 'true', DB_TLS_CA_FILE: 'certs/ca.pem' });
+
+      expect(local.database.tls).to.deep.equal({ enabled: true, caFile: 'certs/ca.pem' });
+    });
+
+    it('never allows a remote database without TLS', () => {
+      expect(() => parseEnv({ ...required, DB_HOST: 'db.example.com', DB_TLS: 'false' })).to.throw(
+        /DB_TLS cannot be "false" for a remote database/,
+      );
+    });
+
+    it('needs a CA file to verify a remote database given by IP address', () => {
+      expect(() => parseEnv({ ...required, DB_HOST: '10.0.0.5' })).to.throw(
+        /DB_TLS_CA_FILE is required/,
+      );
+      const withCa = parseEnv({ ...required, DB_HOST: '10.0.0.5', DB_TLS_CA_FILE: 'ca.pem' });
+      expect(withCa.database.tls).to.deep.equal({ enabled: true, caFile: 'ca.pem' });
+    });
+
+    it('rejects a CA file without TLS, and DB_TLS values other than true or false', () => {
+      expect(() => parseEnv({ ...required, DB_TLS: 'false', DB_TLS_CA_FILE: 'ca.pem' })).to.throw(
+        /DB_TLS_CA_FILE is set but DB_TLS is "false"/,
+      );
+      expect(() => parseEnv({ ...required, DB_TLS: 'yes' })).to.throw(/DB_TLS/);
+    });
+
     it('refuses a test database name that does not end in _test', () => {
       expect(() => parseEnv({ ...required, NODE_ENV: 'test', DB_NAME_TEST: 'notes_app' })).to.throw(
         /must end in "_test"/,
@@ -169,6 +204,45 @@ describe('env-schema', () => {
     it('rejects an unknown NODE_ENV or LOG_LEVEL', () => {
       expect(() => parseEnv({ ...required, NODE_ENV: 'staging' })).to.throw(/NODE_ENV/);
       expect(() => parseEnv({ ...required, LOG_LEVEL: 'loud' })).to.throw(/LOG_LEVEL/);
+    });
+  });
+
+  describe('mysqlSecurityOptions', () => {
+    const local = parseEnv(required).database;
+
+    it('sends no TLS options to a local database without TLS', () => {
+      expect(mysqlSecurityOptions(local)).to.deep.equal({ allowPublicKeyRetrieval: true });
+    });
+
+    it('verifies the certificate and host name of a remote database', () => {
+      const remote = parseEnv({ ...required, DB_HOST: 'db.example.com' }).database;
+
+      expect(mysqlSecurityOptions(remote)).to.deep.equal({
+        allowPublicKeyRetrieval: false,
+        ssl: { rejectUnauthorized: true, verifyIdentity: true, minVersion: 'TLSv1.2' },
+      });
+    });
+
+    it('trusts the CA from DB_TLS_CA_FILE', () => {
+      const database = parseEnv({
+        ...required,
+        DB_HOST: 'db.example.com',
+        DB_TLS_CA_FILE: 'certs/ca.pem',
+      }).database;
+      const readPaths: string[] = [];
+      const options = mysqlSecurityOptions(database, (path) => {
+        readPaths.push(path);
+        return 'PEM DATA';
+      });
+
+      expect(readPaths).to.deep.equal(['certs/ca.pem']);
+      expect(options.ssl).to.deep.equal({
+        rejectUnauthorized: true,
+        verifyIdentity: true,
+        minVersion: 'TLSv1.2',
+        ca: 'PEM DATA',
+      });
+      expect(options.allowPublicKeyRetrieval).to.equal(false);
     });
   });
 });

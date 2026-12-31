@@ -1,4 +1,5 @@
 import mysql from 'mysql2/promise';
+import { mysqlSecurityOptions } from '../config/database';
 import type { DatabaseConfig } from '../config/env-schema';
 
 /**
@@ -11,7 +12,7 @@ export async function ensureDatabaseExists(database: DatabaseConfig): Promise<vo
     port: database.port,
     user: database.user,
     password: database.password,
-    allowPublicKeyRetrieval: database.allowPublicKeyRetrieval,
+    ...mysqlSecurityOptions(database),
   });
   try {
     // `??` makes mysql2 escape the value as an identifier (a database name), not a string.
