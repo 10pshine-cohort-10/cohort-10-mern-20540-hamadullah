@@ -212,6 +212,14 @@ describe('env-schema', () => {
       ]);
     });
 
+    it('reports CORS entries that are not URLs as a configuration error, not a crash', () => {
+      for (const value of ['not a url', 'http://', 'localhost:5173']) {
+        expect(() => parseEnv({ ...required, CORS_ORIGIN: value }), value).to.throw(
+          /Invalid environment variables:[\s\S]*CORS_ORIGIN.0: must be a list of http\(s\) origins/,
+        );
+      }
+    });
+
     it('rejects CORS entries that are more than an origin', () => {
       for (const value of [
         'http://localhost:5173/app',

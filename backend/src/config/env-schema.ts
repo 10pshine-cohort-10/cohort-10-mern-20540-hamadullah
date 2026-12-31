@@ -33,18 +33,29 @@ const logLevels = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']
 export type LogLevel = (typeof logLevels)[number];
 
 /** True when the URL is only an origin: no path (other than "/"), query, fragment or login. */
-function isOriginOnly(value: string): boolean {
-  const url = new URL(value);
+function isOriginOnly(url: URL): boolean {
   return url.pathname === '/' && !url.search && !url.hash && !url.username && !url.password;
 }
 
 /**
  * One browser origin. Browsers send `Origin: http://localhost:5173` with no trailing slash and
  * CORS compares exactly, so "http://localhost:5173/" is stored as "http://localhost:5173".
+ * Checked in one step so a value that is not a URL gives a clear message instead of a crash.
  */
 const origin = z
-  .url({ protocol: /^https?$/, error: 'must be a list of http(s) origins' })
-  .refine(isOriginOnly, 'must contain origins only, such as http://localhost:5173 (no path)')
+  .string()
+  .superRefine((value, context) => {
+    const url = URL.canParse(value) ? new URL(value) : null;
+    if (url === null || (url.protocol !== 'http:' && url.protocol !== 'https:') || !url.hostname) {
+      context.addIssue({ code: 'custom', message: 'must be a list of http(s) origins' });
+    } else if (!isOriginOnly(url)) {
+      context.addIssue({
+        code: 'custom',
+        message: 'must contain origins only, such as http://localhost:5173 (no path)',
+      });
+    }
+  })
+  // Runs only when the checks above passed.
   .transform((value) => new URL(value).origin);
 
 /** Comma-separated list of allowed browser origins, e.g. "http://localhost:5173". */
