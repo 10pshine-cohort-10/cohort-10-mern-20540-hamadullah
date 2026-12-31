@@ -28,6 +28,20 @@ describe('notes API', () => {
     return noteOf(response).id;
   }
 
+  it('tells browsers not to store notes or account details', async () => {
+    const noteId = await createNote(adaCookie, { title: 'Private', content: '<p>Secret</p>' });
+    const responses = [
+      await request(app).get('/api/notes').set('Cookie', adaCookie),
+      await request(app).get(`/api/notes/${noteId}`).set('Cookie', adaCookie),
+      await request(app).get('/api/auth/me').set('Cookie', adaCookie),
+    ];
+
+    for (const response of responses) {
+      expect(response.status).to.equal(200);
+      expect(response.headers['cache-control']).to.equal('no-store');
+    }
+  });
+
   describe('authentication', () => {
     it('requires login for every notes route', async () => {
       const calls = [

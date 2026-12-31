@@ -32,6 +32,12 @@ export function createApp(options: AppOptions = {}): Express {
   app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
 
+  // API answers hold private notes and account details: browsers and proxies must not keep a
+  // copy that someone else could see later, for example with the Back button after logout.
+  app.use('/api', (_req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
   app.use(
     '/api',
     createApiRouter({ loginRateLimit: options.loginRateLimit ?? config.loginRateLimit }),
