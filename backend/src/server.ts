@@ -45,7 +45,12 @@ async function start(): Promise<void> {
 start().catch(async (error: unknown) => {
   logger.fatal({ err: error }, 'Failed to start the server');
   try {
-    await sequelize.close();
+    if (!(await finishesWithin(sequelize.close(), SHUTDOWN_TIMEOUT_MS))) {
+      logger.error(
+        { timeoutMs: SHUTDOWN_TIMEOUT_MS },
+        'Closing the database did not finish in time',
+      );
+    }
   } catch (closeError) {
     logger.error({ err: closeError }, 'Could not close the database connection');
   }

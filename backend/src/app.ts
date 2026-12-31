@@ -92,10 +92,11 @@ export function closeServer(server: Server): Promise<void> {
  */
 export function finishesWithin(task: Promise<unknown>, timeoutMs: number): Promise<boolean> {
   return new Promise((resolve, reject) => {
+    // Not unref'd: the deadline must keep the process alive, so a step that hangs without
+    // holding anything open still ends in "false" instead of a silent exit.
     const deadline = setTimeout(() => {
       resolve(false);
     }, timeoutMs);
-    deadline.unref();
     task.then(
       () => {
         clearTimeout(deadline);
