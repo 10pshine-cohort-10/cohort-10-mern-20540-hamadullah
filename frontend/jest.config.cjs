@@ -8,6 +8,9 @@ module.exports = {
   testEnvironment: '<rootDir>/src/test/jsdom-environment.cjs',
   roots: ['<rootDir>/src'],
   setupFilesAfterEnv: ['<rootDir>/src/test/setup.ts'],
+  // A test can wait for several things in turn, each up to 3 seconds (see src/test/setup.ts),
+  // so Jest's own 5 second limit per test is raised to match.
+  testTimeout: 20_000,
   moduleNameMapper: {
     '\\.css$': '<rootDir>/src/test/style-stub.ts',
   },

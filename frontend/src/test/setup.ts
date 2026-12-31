@@ -1,5 +1,13 @@
 import '@testing-library/jest-dom';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
+
+/*
+ * findBy* and waitFor give up after 1 second by default. Pages and the editor are loaded
+ * on demand, which can take longer when all test files run at once on a busy laptop.
+ * Waiting longer changes nothing a test checks: a correct page still appears, and a
+ * missing one still fails.
+ */
+configure({ asyncUtilTimeout: 3000 });
 
 /** Tests can set this to pretend the operating system prefers dark mode. */
 export const systemPreference = { dark: false };
