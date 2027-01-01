@@ -1,0 +1,7 @@
+{
+  "node-option": ["env-file-if-exists=.env"],
+  "require": ["coverage-build/test/setup.js"],
+  "spec": ["coverage-build/test/**/*.test.js"],
+  "timeout": 15000,
+  "exit": true
+}

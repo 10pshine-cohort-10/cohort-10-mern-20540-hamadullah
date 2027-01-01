@@ -1,0 +1,14 @@
+{
+  "all": true,
+  "src": ["coverage-build/src"],
+  "include": ["coverage-build/src/**/*.js"],
+  "exclude": [
+    "coverage-build/src/**/*.types.js",
+    "coverage-build/src/server.js",
+    "coverage-build/src/db/migrate.js",
+    "coverage-build/src/db/create-database.js"
+  ],
+  "exclude-after-remap": false,
+  "reporter": ["text", "lcov"],
+  "reports-dir": "coverage"
+}

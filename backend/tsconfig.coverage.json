@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "coverage-build",
+    "rootDir": ".",
+    "sourceMap": true,
+    "noEmit": false
+  },
+  "include": ["src", "test"]
+}
